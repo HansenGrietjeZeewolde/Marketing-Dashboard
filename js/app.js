@@ -9,7 +9,8 @@ import { availableMonths, nextMonth } from './data.js';
 const FIRST_MONTH = '2025-01';   // vanaf hier is de historie via Meta opgehaald
 import { header, filters, VIEWS, isBeheer, esc } from './ui.js';
 import { renderLogin } from './views/login.js';
-import { renderOverzicht } from './views/overzicht.js';
+import { renderData } from './views/data.js';
+import { bindComponents } from './components/staat.js';
 import { renderAnalyse } from './views/analyse.js';
 import { renderBeheer } from './views/beheer.js';
 
@@ -80,13 +81,12 @@ function render() {
 
   const ctx = { data, location: locationId, state, profile, query };
   const title = VIEWS.find((v) => v.id === view).label;
-  const body = view === 'beheer' ? renderBeheer(ctx) : view === 'posts' ? renderAnalyse(ctx) : view === 'data' ? renderOverzicht(ctx) : comingSoon(view);
-  app.innerHTML = `${header({ view, location: locationId, state, profile, updated: lastUpdated() })}
+  const body = view === 'beheer' ? renderBeheer(ctx) : view === 'posts' ? renderAnalyse(ctx) : view === 'data' ? renderData(ctx) : comingSoon(view);
+  app.innerHTML = `${header({ view, location: locationId, state, profile, updated: lastUpdated(), query })}
     <div class="wrap">
     <h1 class="page-title">${esc(title)}</h1>
-    ${['data', 'posts'].includes(view) ? filters({ view, location: locationId, state, months, allowed: data.allowed }) : ''}
+    ${view === 'posts' ? filters({ view, location: locationId, state, months, allowed: data.allowed }) : ''}
     <main id="main" class="stack-main">${body}</main>
-    <footer>Bron: Meta (Facebook en Instagram). Cijfers lopen tot 48 uur achter. Tijden in Nederlandse tijd.</footer>
   </div>`;
   document.title = `${title} · H&G marketingdashboard`;
   // De AI-samenvatting kent de schermnamen 'overzicht' en 'analyse'.
@@ -247,5 +247,15 @@ app.addEventListener('error', (e) => {
   img.style.visibility = 'hidden';
 }, true);
 
-window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+// Klikken in de gedeelde onderdelen (periode, filters, tabellen, download).
+bindComponents(app, () => render());
+
+// Bij een ander scherm naar boven; bij een ander filter de scrollpositie houden.
+let lastView = parseRoute().view;
+window.addEventListener('hashchange', () => {
+  const v = parseRoute().view;
+  render();
+  if (v !== lastView) window.scrollTo(0, 0);
+  lastView = v;
+});
 start();

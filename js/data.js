@@ -102,13 +102,24 @@ export function followers(accountMonthly, { location = 'alle', month, platform =
 // ook oudere posts) als Meta die levert; anders de optelsom van de posts die in
 // die maand geplaatst zijn. `basis` zegt welke van de twee het werd.
 const PLATFORMS = ['facebook', 'instagram'];
+// Snelle opzoeklijst: posts per locatie|platform|maand (eenmaal per lijst opgebouwd).
+const INDEX = new WeakMap();
+export function postsOf(posts, locationId, platform, month) {
+  let idx = INDEX.get(posts);
+  if (!idx) {
+    idx = new Map();
+    for (const p of posts) { const k = `${p.location_id}|${p.platform}|${monthOf(p)}`; (idx.get(k) || idx.set(k, []).get(k)).push(p); }
+    INDEX.set(posts, idx);
+  }
+  return idx.get(`${locationId}|${platform}|${month}`) || [];
+}
 const ACCOUNT_FIELD = { views: 'views', reach: 'reach_daily_sum', interactions: 'total_interactions' };
 export function monthKpis(posts, accountMonthly, { location = 'alle', month, platform = 'samen' }) {
   const locs = LOCATIONS.filter((l) => location === 'alle' || l.id === location);
   const plats = PLATFORMS.filter((p) => platform === 'samen' || p === platform);
   const parts = [];
   for (const l of locs) for (const pl of plats) {
-    const ps = posts.filter((p) => p.location_id === l.id && p.platform === pl && monthOf(p) === month);
+    const ps = postsOf(posts, l.id, pl, month);
     // Alleen accountcijfers gebruiken als Meta de hele maand (tot nu toe) geleverd heeft.
     const acc = accountMonthly.find((r) => r.location_id === l.id && r.platform === pl && r.month.slice(0, 7) === month && r.complete !== false);
     const part = { location_id: l.id, platform: pl, posts: ps.length, src: {} };
@@ -127,7 +138,7 @@ export function monthKpis(posts, accountMonthly, { location = 'alle', month, pla
   }
   return kpiSum(parts.filter((p) => p.hasData));
 }
-function kpiSum(parts) {
+export function kpiSum(parts) {
   const views = sum(parts, 'views'), reach = sum(parts, 'reach'), interactions = sum(parts, 'interactions');
   const srcs = parts.flatMap((p) => Object.values(p.src));
   const basis = !srcs.length ? 'posts' : srcs.every((s) => s === 'account') ? 'account' : srcs.every((s) => s === 'posts') ? 'posts' : 'mixed';
@@ -287,4 +298,69 @@ export function autoInsights({ posts, prevPosts, location, screen }) {
     if (dup.length) out.push(`${dup.length === 1 ? 'Eén post is' : dup.length + ' posts zijn'} twee keer geplaatst; dat verdeelt het bereik.`);
   }
   return out.slice(0, 4);
+}
+
+
+// =====================================================================
+// Perioden (meerdere maanden), organisch/betaald, verloop en beste momenten.
+// =====================================================================
+
+// Is de splitsing organisch/betaald (Meta's is_from_ads) al opgehaald?
+export const hasSourceSplit = (posts) => posts.some((p) => p.views_paid !== null && p.views_paid !== undefined);
+const paidOf = (p, k) => Number(p[`${k}_paid`]) || 0;
+function sourceValue(p, k, bron) {
+  if (bron === 'advertenties') return paidOf(p, k);
+  return p.is_ad ? 0 : Math.max(0, (Number(p[k]) || 0) - paidOf(p, k));
+}
+const inSource = (p, bron) => bron === 'alle' || (bron === 'organisch' ? !p.is_ad : (p.is_ad || paidOf(p, 'views') > 0));
+
+// Kerncijfers over een reeks maanden: de som van de maanden (per maand het hele
+// account als Meta dat levert, anders opgeteld per post). Bij "organisch" of
+// "advertenties" komen weergaven en interacties uit de gesplitste postcijfers;
+// bereik kan Meta niet splitsen en blijft het totaal.
+export function periodKpis(posts, accountMonthly, { location = 'alle', platform = 'samen', months, bron = 'alle' }) {
+  const parts = [];
+  const split = bron !== 'alle';
+  const canSplit = hasSourceSplit(posts);
+  for (const month of months) {
+    for (const part of monthKpis(posts, accountMonthly, { location, month, platform }).parts) {
+      if (!split) { parts.push(part); continue; }
+      const ps = postsOf(posts, part.location_id, part.platform, month);
+      parts.push({ ...part, posts: ps.filter((p) => inSource(p, bron)).length,
+        views: canSplit ? sum(ps.map((p) => ({ v: sourceValue(p, 'views', bron) })), 'v') : 0,
+        interactions: canSplit ? sum(ps.map((p) => ({ v: sourceValue(p, 'interactions', bron) })), 'v') : 0,
+        src: { ...part.src, views: 'posts', interactions: 'posts' } });
+    }
+  }
+  const k = kpiSum(parts);
+  k.unsplit = split && !canSplit;   // splitsing nog niet beschikbaar: weergaven en interacties onbekend
+  return k;
+}
+
+// Posts in een reeks maanden, gefilterd op locatie, platform en bron.
+export function postsIn(posts, { location = 'alle', platform = 'samen', months, bron = 'alle' }) {
+  const set = new Set(months);
+  return posts.filter((p) => set.has(monthOf(p)) && (location === 'alle' || p.location_id === location) &&
+    (platform === 'samen' || p.platform === platform) && inSource(p, bron));
+}
+
+// Bereik per maand (zelfde basis als de kerncijfers van één maand).
+export const monthlyReach = (posts, accountMonthly, { location, platform, months }) =>
+  months.map((month) => monthKpis(posts, accountMonthly, { location, month, platform }).reach);
+
+// Volgers aan het eind van elke maand (null als er geen stand is).
+export const followerSeries = (accountMonthly, { location, platform, months }) =>
+  months.map((month) => followers(accountMonthly, { location, month, platform }).total);
+
+// Beste momenten: gemiddeld bereik per post per weekdag (ma–zo) × dagdeel.
+export const WEEKDAYS = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'];
+export function bestMoments(posts) {
+  const cells = WEEKDAYS.map(() => SLOTS.map(() => ({ n: 0, reach: 0 })));
+  for (const p of posts) {
+    if (p.reach === null || p.reach === undefined) continue;
+    const wd = (new Date(p.published_local.slice(0, 10) + 'T12:00:00Z').getUTCDay() + 6) % 7;
+    const s = SLOTS.findIndex((x) => x.test(hourOf(p)));
+    cells[wd][s].n++; cells[wd][s].reach += Number(p.reach) || 0;
+  }
+  return cells.map((row) => row.map((c) => ({ n: c.n, avg: c.n ? c.reach / c.n : null })));
 }

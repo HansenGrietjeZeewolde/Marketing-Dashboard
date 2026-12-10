@@ -49,10 +49,14 @@ export const VIEWS = [
 ];
 export const isBeheer = (profile) => ['beheer', 'admin'].includes(profile?.role);
 
-export function header({ view, location, state, profile, updated }) {
-  const tab = (v) => `<a href="${href(v.id, location, state)}" ${view === v.id ? 'aria-current="page"' : ''}>${v.label}</a>`;
+export function header({ view, location, state, profile, updated, query }) {
+  // Tabs houden de gekozen periode, het platform en de bron vast.
+  const keep = new URLSearchParams();
+  for (const k of ['van', 'tot', 'vgl', 'p', 'bron', 'm']) if (query?.get(k)) keep.set(k, query.get(k));
+  if (!keep.has('m') && state?.month) keep.set('m', state.month);
+  const tab = (v) => `<a href="#/${v.id}/${location}?${keep}" ${view === v.id ? 'aria-current="page"' : ''}>${v.label}</a>`;
   return `<header class="top"><div class="top-in">
-    <a class="brand" href="${href('data', 'alle', state)}" aria-label="Naar het data-overzicht">
+    <a class="brand" href="#/data/alle?${keep}" aria-label="Naar het data-overzicht">
       <img src="assets/logo.png" alt="Hans &amp; Grietje"><span class="brand-sep" aria-hidden="true"></span><span class="brand-name">Marketingdashboard</span>
     </a>
     <nav class="tabs" aria-label="Schermen">${VIEWS.filter((v) => !v.beheer || isBeheer(profile)).map(tab).join('')}</nav>
