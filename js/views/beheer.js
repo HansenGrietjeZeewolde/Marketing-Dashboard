@@ -20,6 +20,8 @@ const OK = ['#E7F3EA', '#22603A'], OFF = ['#F4F0F9', '#6B5E7A'], WARN = ['#FFF1D
 const pill = (text, [bg, fg]) => `<span class="pill" style="background:${bg};color:${fg}">${esc(text)}</span>`;
 const LOC_ORDER = ['hg', 'kbb', 'hbvp', 'bb'];
 
+const dayLabel = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '');
+
 function when(t) {
   const d = new Date(t);
   const day = d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', timeZone: 'Europe/Amsterdam' }).replace('.', '');
@@ -55,14 +57,19 @@ export function renderBeheer({ data }) {
   // ---------- koppelingen ----------
   const metaAccounts = (data.accounts || []).filter((a) => a.connected).length;
   const conn = data.metaConnection;
-  const ads = (data.adAccounts || []).filter((a) => a.connected);
+  const ads = (data.adAccounts || []).filter((a) => a.connected && a.has_campaigns !== false);
+  // Hoe ver is de historie? Het account dat het verst achterloopt telt.
+  const until = ads.map((a) => a.synced_until || '').sort()[0];
+  const yesterday = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
+  const adsProgress = !ads.length ? '' : !until ? 'historie wordt opgehaald'
+    : until < yesterday ? `historie wordt opgehaald, binnen t/m ${dayLabel(until)}` : `bijgewerkt t/m ${dayLabel(until)}`;
   const st = u.status;   // { ai, tiktok } van meta-connect, of null zolang onbekend
   const links = [
     { key: 'meta', name: 'Meta – Facebook en Instagram', status: metaAccounts ? ['Gekoppeld', OK] : ['Niet gekoppeld', OFF],
       note: metaAccounts ? `${metaAccounts} accounts · koppeling op naam van ${conn?.connected_by || 'de beheerder'}` : 'Koppel de Facebookpagina’s en Instagram-accounts',
       action: metaAccounts ? 'Opnieuw koppelen' : 'Koppelen', act: 'meta-connect' },
     { key: 'ads', name: 'Meta – advertenties', status: ads.length ? ['Gekoppeld', OK] : ['Niet gekoppeld', OFF],
-      note: ads.length ? `${ads.length} ${ads.length === 1 ? 'advertentieaccount' : 'advertentieaccounts'} · recht ads_read` : 'Nodig voor het tabblad Advertenties (recht ads_read)',
+      note: ads.length ? [`${ads.length} ${ads.length === 1 ? 'advertentieaccount' : 'advertentieaccounts'} · recht ads_read`, adsProgress].filter(Boolean).join(' · ') : 'Nodig voor het tabblad Advertenties (recht ads_read)',
       action: ads.length ? 'Opnieuw koppelen' : 'Koppelen', act: 'meta-connect' },
     { key: 'ai', name: 'AI-samenvatting', status: st === null ? ['Controleren…', OFF] : st.ai ? ['Actief', OK] : ['Sleutel ontbreekt', WARN],
       note: u.explain === 'ai' ? 'Maak een sleutel aan in de Anthropic Console en zet die als ANTHROPIC_API_KEY bij de geheimen van Supabase. Daarna verschijnt de samenvatting vanzelf.'
@@ -83,9 +90,12 @@ export function renderBeheer({ data }) {
     const how = /^beheerder/.test(r.triggered_by || '') ? 'Handmatig' : 'Nacht';
     const det = Array.isArray(r.details) ? r.details : [];
     const posts = det.reduce((a, d) => a + (Number(d.posts) || 0), 0);
-    const what = [how, ads ? 'advertenties' : '', `${det.length} ${ads ? (det.length === 1 ? 'account' : 'accounts') : 'accounts'}`,
+    const busy = !r.finished_at || r.status === 'running';
+    const rows = det.reduce((a, d) => a + (Number(d.rows) || 0), 0);
+    const what = [how, ads ? 'advertenties' : '', busy && ads ? 'wachtrij loopt' : `${det.length} ${det.length === 1 ? 'account' : 'accounts'}`,
+      ads && !busy && rows ? `${nl(rows)} regels` : '',
       !ads && how === 'Handmatig' && posts ? `${nl(posts)} posts` : ''].filter(Boolean).join(' · ');
-    const s = !r.finished_at ? ['Bezig', OFF] : r.status === 'ok' ? ['Gelukt', OK] : r.status === 'partial' ? ['Deels gelukt', WARN] : ['Mislukt', ERR];
+    const s = busy ? ['Bezig', OFF] : r.status === 'ok' ? ['Gelukt', OK] : r.status === 'partial' ? ['Deels gelukt', WARN] : ['Mislukt', ERR];
     const err = det.filter((d) => d.error).map((d) => d.error).slice(0, 1).join('');
     return `<div class="run-row"><span>${esc(when(r.started_at))}</span><span class="muted" title="${esc(err)}">${esc(what)}</span>${pill(s[0], s[1])}</div>`;
   }).join('') || '<p class="small muted">Nog geen ophaalrondes.</p>';

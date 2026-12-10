@@ -47,7 +47,7 @@ function emptyState(text) {
 }
 
 export function renderAdvertenties({ data, query, profile }) {
-  const accounts = (data.adAccounts || []).filter((a) => a.connected);
+  const accounts = (data.adAccounts || []).filter((a) => a.connected && a.has_campaigns !== false);
   const beheer = ['beheer', 'admin'].includes(profile?.role);
   if (!accounts.length) {
     return emptyState(`<p>De cijfers komen hier zodra de Meta-koppeling opnieuw is gemaakt met het recht om advertenties te lezen (<i>ads_read</i>). Dat bewaart ook welke advertentieaccounts er zijn.</p>
