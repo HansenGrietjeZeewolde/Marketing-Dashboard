@@ -8,7 +8,7 @@ export const pctTxt = (x, d = 0) => (x === null || x === undefined) ? '—' : `$
 export const short = (s, n = 70) => { const a = Array.from(String(s || '').replace(/\s+/g, ' ').trim()); return a.length > n ? a.slice(0, n).join('') + '…' : a.join(''); };
 
 export function href(view, location, state, extra = {}) {
-  const q = new URLSearchParams({ m: state.month, p: state.platform, ...(state.rank === 'd7' && view === 'analyse' ? { r: 'd7' } : {}), ...extra });
+  const q = new URLSearchParams({ m: state.month, p: state.platform, ...(state.rank === 'd7' && view === 'posts' ? { r: 'd7' } : {}), ...extra });
   if (q.get('r') === 'totaal') q.delete('r');
   return `#/${view}/${location}?${q}`;
 }
@@ -39,25 +39,28 @@ export function singleBar(share, color, label) {
 const STAR = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D99A1F" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"></path></svg>';
 export const star = STAR;
 
-export function header({ view, location, state, profile }) {
-  const canAnalyse = profile.role !== 'management';
-  const tab = (v, label) => `<a class="pill" href="${href(v, location, state)}" ${view === v ? 'aria-current="page"' : ''}>${label}</a>`;
-  const title = view === 'analyse' ? 'Analyse voor marketing' : view === 'beheer' ? 'Beheer' : 'Social media in één oogopslag';
-  const name = location === 'alle' ? 'alle vier de locaties' : loc(location)?.name;
-  const sub = view === 'analyse' ? `Wat werkt per post, per soort post en per moment · ${name}`
-    : view === 'beheer' ? 'Meta-koppeling, gebruikers en synchronisatie' : `Organische cijfers van ${name}`;
-  return `<header class="top">
-    <a class="brand" href="${href('overzicht', 'alle', state)}" aria-label="Naar het overzicht">
-      <img src="assets/logo.png" alt="Hans &amp; Grietje">
-      <span><h1>${title}</h1><span class="muted">${esc(sub)}</span></span>
+// Schermen (tabs). Beheer alleen voor de rol beheer; de rest voor iedereen met toegang tot het dashboard.
+export const VIEWS = [
+  { id: 'data', label: 'Data-overzicht' },
+  { id: 'posts', label: 'Posts' },
+  { id: 'advertenties', label: 'Advertenties' },
+  { id: 'beheer', label: 'Beheer', beheer: true },
+  { id: 'mini', label: 'Mini-overzicht' }
+];
+export const isBeheer = (profile) => ['beheer', 'admin'].includes(profile?.role);
+
+export function header({ view, location, state, profile, updated }) {
+  const tab = (v) => `<a href="${href(v.id, location, state)}" ${view === v.id ? 'aria-current="page"' : ''}>${v.label}</a>`;
+  return `<header class="top"><div class="top-in">
+    <a class="brand" href="${href('data', 'alle', state)}" aria-label="Naar het data-overzicht">
+      <img src="assets/logo.png" alt="Hans &amp; Grietje"><span class="brand-sep" aria-hidden="true"></span><span class="brand-name">Marketingdashboard</span>
     </a>
-    <nav class="tabs" aria-label="Schermen">
-      ${tab('overzicht', 'Overzicht')}
-      ${canAnalyse ? tab('analyse', 'Analyse marketing') : ''}
-      ${profile.role === 'admin' ? tab('beheer', 'Beheer') : ''}
+    <nav class="tabs" aria-label="Schermen">${VIEWS.filter((v) => !v.beheer || isBeheer(profile)).map(tab).join('')}</nav>
+    <div class="top-right">
+      ${updated ? `<span class="muted small">Laatst bijgewerkt ${esc(updated)}</span>` : ''}
       <button class="linkbtn" data-action="logout" type="button">Uitloggen</button>
-    </nav>
-  </header>`;
+    </div>
+  </div></header>`;
 }
 
 export function filters({ view, location, state, months, allowed }) {
@@ -65,8 +68,8 @@ export function filters({ view, location, state, months, allowed }) {
   const allDots = `<span class="dots" aria-hidden="true">${LOCATIONS.map((l) => `<span class="dot" style="background:${l.color}"></span>`).join('')}</span>`;
   const prev = prevMonth(state.month), next = nextMonth(state.month);
   const mLink = (m, dir, path) => months.includes(m)
-    ? `<a href="${href(view, location, { ...state, month: m })}" aria-label="${dir}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1F3A7A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"></path></svg></a>`
-    : `<span class="btn" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1F3A7A" stroke-width="2.5"><path d="${path}"></path></svg></span>`;
+    ? `<a href="${href(view, location, { ...state, month: m })}" aria-label="${dir}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C8283C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"></path></svg></a>`
+    : `<span class="btn" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C8283C" stroke-width="2.5"><path d="${path}"></path></svg></span>`;
   const seg = (p, label) => `<a href="${href(view, location, { ...state, platform: p })}" ${state.platform === p ? 'aria-current="true"' : ''}>${label}</a>`;
   return `<div class="filters">
     <nav aria-label="Locatie" style="flex:1 1 520px;min-width:0">

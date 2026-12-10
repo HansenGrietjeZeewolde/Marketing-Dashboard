@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Mini-overzicht De Betovering</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F2EFEA}
+a{color:#C8283C}a:hover{color:#A61F31}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F2EFEA; color: #1E2028; font-family: Inter, system-ui, sans-serif; font-size: 15px">
+<header style="background: #FFFFFF; border-bottom: 1px solid #E8E3DA">
+<div style="max-width: 960px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="width: 14px; height: 14px; border-radius: 50%; background: {{locColor}}"></span>
+<span style="font-family: 'Source Serif 4', Georgia, serif; font-weight: 800; font-size: 20px; letter-spacing: -0.01em">{{locName}}</span>
+<span style="color: #5F6470; font-size: 14px">· social media, {{perText}}</span>
+</div>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 5px 11px; border-radius: 999px; background: #F2EEE7; color: #5F6470"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Alleen lezen</span>
+</div>
+</header>
+
+<main style="max-width: 960px; margin: 0 auto; padding: 24px 24px 56px; display: flex; flex-direction: column; gap: 20px">
+
+<div role="group" aria-label="Locatie" style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{locChips}}" as="c" hint-placeholder-count="5"><button onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="{{c.st}}"><sc-if value="{{c.dot}}" hint-placeholder-val="{{ false }}"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{c.dotColor}}"></span></sc-if>{{c.label}}</button></sc-for></div>
+
+<section aria-label="Periode" style="background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 12px; padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<span style="font-size: 14px; color: #5F6470; margin-right: 6px">Periode</span>
+<sc-for list="{{perChips}}" as="c" hint-placeholder-count="7"><button onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="{{c.st}}"><sc-if value="{{c.dot}}" hint-placeholder-val="{{ false }}"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{c.dotColor}}"></span></sc-if>{{c.label}}</button></sc-for>
+</section>
+
+<p style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 20px; font-weight: 700; line-height: 1.4">{{headline}}</p>
+
+<section aria-label="Kerncijfers" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+<div style="background: #FFFFFF; border: {{k.border}}; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; color: #1E2028">
+<span style="font-size: 13px; font-weight: 600; color: #5F6470">{{k.label}}</span>
+<span style="font-family: 'Source Serif 4', Georgia, serif; font-weight: 800; font-size: 28px; letter-spacing: -0.01em">{{k.value}}</span>
+<span style="font-size: 13px; font-weight: 600; color: {{k.color}}">{{k.delta}}</span>
+</div>
+</sc-for>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 17px; font-weight: 700">{{chartTitle}}</h2>
+<sc-if value="{{hasChart}}" hint-placeholder-val="{{ true }}">
+<div style="position: relative"><svg role="img" aria-label="{{chartTitle}}" viewBox="0 0 640 220" style="display: block; width: 100%; height: auto; overflow: visible">
+<line x1="20" y1="190" x2="620" y2="190" stroke="#E8E3DA"></line>
+<polygon points="{{areaPts}}" fill="#6B4596" fill-opacity="0.10"></polygon>
+<polyline points="{{allPts}}" fill="none" stroke="#C9BEDA" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></polyline>
+<polyline points="{{selPts}}" fill="none" stroke="#6B4596" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></polyline>
+<sc-for list="{{months}}" as="m" hint-placeholder-count="6">
+<circle cx="{{m.x}}" cy="{{m.y}}" r="{{m.r}}" fill="{{m.dot}}" stroke="#FFFFFF" stroke-width="2"></circle>
+</sc-for>
+</svg>
+<sc-for list="{{months}}" as="m" hint-placeholder-count="6">
+<span aria-hidden="true" style="position: absolute; left: {{m.px}}%; top: {{m.py}}%; transform: translate(-50%, -100%); font-size: 12px; font-weight: {{m.fw}}; color: {{m.fg}}; white-space: nowrap">{{m.label}}</span>
+<span aria-hidden="true" style="position: absolute; left: {{m.px}}%; bottom: 0; transform: translateX(-50%); font-size: 12px; color: #5F6470; white-space: nowrap">{{m.name}}</span>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{noChart}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 14px; color: #5F6470">{{noChartText}}</p></sc-if>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0 0 8px; font-family: 'Source Serif 4', Georgia, serif; font-size: 17px; font-weight: 700">Best bekeken posts</h2>
+<sc-for list="{{top}}" as="p" hint-placeholder-count="3">
+<div style="display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid #F2EEE7">
+<span style="font-family: 'Source Serif 4', Georgia, serif; font-weight: 800; color: {{locColor}}">{{p.rank}}</span>
+<div style="min-width: 0"><div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600">{{p.cap}}</div><div style="font-size: 13px; color: #5F6470">{{p.meta}}</div></div>
+<span style="font-weight: 700">{{p.reach}}</span>
+</div>
+</sc-for>
+<sc-if value="{{noTop}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 14px; color: #5F6470">In dit ontwerp staan alleen voorbeeldposts van De Betovering.</p></sc-if>
+</section>
+<p style="margin: 0; font-size: 13px; color: #5F6470">Volgers: Facebook. Bereik opgeteld per post, Facebook en Instagram samen. Vragen over de cijfers? Neem contact op met marketing.</p>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { loc: 'bb', per: 'okt', metric: 'reach' }; }
+  renderVals() {
+    const st = this.state;
+    const L = {
+      all: { name: 'Alle locaties', color: '#C8283C', fol: [71538, 70739], reach: [195118, 191957], views: [263943, 263591], inter: [2964, 2277] },
+      bb: { name: 'Betovering', color: '#6B4596', fol: [898, 884], reach: [14205, 5362], views: [19950, 8244], inter: [337, 167] },
+      hg: { name: 'Hans & Grietje', color: '#E41C2D', fol: [60503, null], reach: [158421, 163607], views: [207510, null], inter: [2164, null] },
+      kbb: { name: 'Kabouterbos', color: '#D99A1F', fol: [9694, null], reach: [20033, 15512], views: [32502, null], inter: [425, null] },
+      hbvp: { name: 'Heksenblotevoetenpad', color: '#3F7A46', fol: [443, null], reach: [2459, 7476], views: [3981, null], inter: [38, null] }
+    };
+    const order = ['all', 'bb', 'hg', 'kbb', 'hbvp'];
+    const base = 'font: inherit; font-size: 14px; font-weight: 600; padding: 8px 16px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; ';
+    const locChips = order.map((k) => { const on = st.loc === k, c = L[k].color; const fg = k === 'kbb' && on ? '#1E2028' : '#FFFFFF';
+      return { label: L[k].name, dot: k !== 'all', dotColor: on ? fg : c, pressed: String(on), pick: () => this.setState({ loc: k }),
+        st: base + (on ? `border: 1px solid ${c}; background: ${c}; color: ${k === 'all' ? '#FFFFFF' : fg};` : 'border: 1px solid #E8E3DA; background: #FFFFFF; color: #1E2028;') }; });
+    const PER = [['okt', 'Oktober 2026', 1], ['3m', 'Laatste 3 maanden', 3], ['6m', 'Laatste 6 maanden', 6], ['year', 'Dit jaar', 10], ['all', 'Alles', 12]];
+    const perChips = PER.map(([k, l]) => ({ label: l, dot: false, pressed: String(st.per === k), pick: () => this.setState({ per: k }),
+      st: 'font: inherit; font-size: 14px; padding: 8px 16px; border-radius: 999px; cursor: pointer; ' + (st.per === k ? 'border: 1px solid #C8283C; background: #C8283C; color: #FFFFFF; font-weight: 600;' : 'border: 1px solid #E8E3DA; background: #FFFFFF; color: #1E2028;') }));
+    const d = L[st.loc];
+    const nl = (n) => n.toLocaleString('nl-NL');
+    const delta = (a, b, abs) => { if (b === null || b === undefined) return { delta: 'september nog niet bekend', color: '#5F6470' }; const up = a >= b; return { delta: (up ? '▲ +' : '▼ −') + (abs ? nl(Math.abs(a - b)) : (Math.abs(a / b - 1) * 100).toFixed(1).replace('.', ',') + '%') + ' vs sep 2026', color: up ? '#2F7A3E' : '#B3261E' }; };
+    const kpis = [['fol', 'Volgers', true], ['reach', 'Bereik', false], ['views', 'Weergaven', false], ['inter', 'Interacties', false]].map(([k, l, abs]) => ({
+      label: l, value: nl(d[k][0]), ...delta(d[k][0], d[k][1], abs), pressed: String(st.metric === k), border: st.metric === k ? '2px solid #C8283C' : '1px solid #E8E3DA', pick: () => this.setState({ metric: k }) }));
+    const n = PER.find((p) => p[0] === st.per)[2];
+    const r = [4676,8856,6951,5906,10657,8491,7235,10572,7148,8105,5362,14205];
+    const names = ["nov '25",'dec',"jan '26",'feb','mrt','apr','mei','jun','jul','aug','sep','okt'];
+    const take = Math.max(n, 6);
+    const sliceR = r.slice(-take), sliceN = names.slice(-take);
+    const max = Math.max(...sliceR), min = 0;
+    const X = (i) => take === 1 ? 320 : 30 + i * (580 / (take - 1));
+    const Y = (v) => 180 - (v - min) / (max - min) * 150;
+    const months = sliceR.map((v, i) => { const sel = i >= take - n; const last = i === take - 1; return { name: sliceN[i], px: (X(i) / 640 * 100).toFixed(2), py: ((Y(v) - 8) / 220 * 100).toFixed(2), x: Math.round(X(i)), y: Math.round(Y(v)), ly: Math.round(Y(v)) - 12, r: last ? 6 : 4, dot: sel ? '#6B4596' : '#C9BEDA', label: (v / 1000).toFixed(1).replace('.', ',') + 'k', fw: sel ? 700 : 500, fg: sel ? '#1E2028' : '#5F6470' }; });
+    const allPts = months.map((m) => m.x + ',' + m.y).join(' ');
+    const selM = months.slice(take - n); const selList = selM.length === 1 ? [selM[0], selM[0]] : selM;
+    const selPts = selList.map((m) => m.x + ',' + m.y).join(' ');
+    const areaPts = selList.length ? selList[0].x + ',190 ' + selPts + ' ' + selList[selList.length - 1].x + ',190' : '';
+    const isBB = st.loc === 'bb';
+    const top = isBB ? [
+      { rank: 1, cap: 'Een goede vakantie heeft een paar dingen gemeen…', meta: 'Instagram · reel · 20 okt', reach: '8.575' },
+      { rank: 2, cap: 'Tijd om de pers te bellen. Je weet maar nooit waar dit…', meta: 'Instagram · reel · 14 okt', reach: '1.071' },
+      { rank: 3, cap: 'Camping? Nee bedankt. Geef ons maar een heerlijk bed…', meta: 'Instagram · reel · 28 okt', reach: '709' }
+    ] : [];
+    const perLabel = PER.find((p) => p[0] === st.per)[1].toLowerCase();
+    const sumSel = r.slice(-n).reduce((a, b) => a + b, 0);
+    const headline = isBB ? (st.per === 'okt' ? 'Het beste bereik van het jaar: 14.205 mensen bereikt in oktober, bijna 3× zoveel als in september.' : `${nl(sumSel)} bereik opgeteld over ${perLabel}; oktober was de sterkste maand.`)
+      : `${d.name}: ${nl(d.reach[0])} bereik in oktober 2026 (${delta(d.reach[0], d.reach[1]).delta.replace('▲ ', '').replace('▼ ', '')}).`;
+    return { locChips, perChips, kpis, months, top, headline, allPts, selPts, areaPts,
+      locName: d.name, locColor: d.color, perText: perLabel,
+      nBars: take, hasChart: isBB, noChart: !isBB, noChartText: 'De grafiek per maand staat in dit ontwerp alleen voor De Betovering; de kerncijfers hierboven zijn van oktober 2026.',
+      chartTitle: 'Bereik per maand', noTop: !isBB };
+  }
+}
+</script>
+</body>
+</html>

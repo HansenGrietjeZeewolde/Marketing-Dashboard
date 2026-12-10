@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Beheer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EEF4FB}
+a{color:#C8283C}a:hover{color:#A61F31}
+</style>
+</helmet>
+<div style="min-height: 100vh; background-color: #EEF4FB; background-image: radial-gradient(circle at 92% 2%, rgba(244,182,196,.6) 0, rgba(244,182,196,0) 30%), radial-gradient(circle at 4% 60%, rgba(167,146,214,.45) 0, rgba(167,146,214,0) 34%), radial-gradient(circle at 60% 100%, rgba(255,214,102,.4) 0, rgba(255,214,102,0) 26%); color: #2B1E3F; font-family: Nunito, system-ui, sans-serif; font-size: 15px">
+
+<header style="background: rgba(255,255,255,0.85); border-bottom: 1px solid #ECE6F3">
+<div style="max-width: 1360px; margin: 0 auto; padding: 0 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; min-height: 68px">
+<div style="display: flex; align-items: center; gap: 10px">
+<img src="/_blob/6a9aae801e106aba87353b67553d76ce" alt="Hans &amp; Grietje" style="height: 44px; width: auto; display: block">
+<span style="font-family: Nunito, sans-serif; font-weight: 700; font-size: 16px; color: #6B5E7A">Marketingdashboard</span>
+</div>
+<nav aria-label="Schermen" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
+<a href="PDef-Main.dc.html" style="padding: 10px 14px; border-radius: 10px; color: #6B5E7A; font-weight: 500; text-decoration: none">Data-overzicht</a>
+<a href="PDef-Posts.dc.html" style="padding: 10px 14px; border-radius: 10px; color: #6B5E7A; font-weight: 500; text-decoration: none">Posts</a>
+<a href="PDef-Ads.dc.html" style="padding: 10px 14px; border-radius: 10px; color: #6B5E7A; font-weight: 500; text-decoration: none">Advertenties</a>
+<a href="PDef-Beheer.dc.html" aria-current="page" style="padding: 10px 14px; border-radius: 10px; background: #FBEFF1; color: #C8283C; font-weight: 600; text-decoration: none">Beheer</a>
+</nav>
+<span style="color: #6B5E7A; font-size: 14px">Beheerder</span>
+</div>
+</header>
+
+<main style="max-width: 1360px; margin: 0 auto; padding: 28px 32px 64px; display: flex; flex-direction: column; gap: 24px">
+<div>
+<h1 style="margin: 0; font-family: Nunito, sans-serif; font-size: 26px; font-weight: 800; letter-spacing: -0.01em">Beheer</h1>
+<p style="margin: 4px 0 0; color: #6B5E7A; font-size: 14px">Wie toegang heeft, welke koppelingen actief zijn en wanneer er is opgehaald.</p>
+</div>
+
+<section style="background: #FFFFFF; border: 1px solid #ECE6F3; border-radius: 20px; display: flex; flex-direction: column">
+<div style="padding: 18px 22px; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; border-bottom: 1px solid #ECE6F3">
+<div><h2 style="margin: 0; font-family: Nunito, sans-serif; font-size: 18px; font-weight: 700">Wie heeft toegang</h2>
+<p style="margin: 4px 0 0; font-size: 14px; color: #6B5E7A">Overgenomen uit het portaal. Uitnodigen, rollen en locaties pas je aan in het portaal, onder Gebruikers en rollen.</p></div>
+<button onClick="{{openPortal}}" style="font: inherit; font-size: 14px; font-weight: 600; padding: 10px 16px; border-radius: 10px; border: 1px solid #C8283C; background: #FFFFFF; color: #C8283C; display: inline-flex; align-items: center; gap: 8px; cursor: pointer">Beheren in het portaal<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"></path><path d="M8 7h9v9"></path></svg></button>
+</div>
+<div style="padding: 14px 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border-bottom: 1px solid #ECE6F3; background: #FAF8FD">
+<label for="invite" style="font-size: 14px; font-weight: 600">Iemand uitnodigen</label>
+<input type="text" aria-label="Naam" value="{{newName}}" onInput="{{setName}}" placeholder="Naam" style="font: inherit; font-size: 14px; padding: 9px 12px; border: 1px solid #ECE6F3; border-radius: 10px; flex: 1 1 180px; min-width: 160px; background: #FFFFFF">
+<input id="invite" type="email" value="{{newMail}}" onInput="{{setMail}}" placeholder="naam@hansengrietje.nl" style="font: inherit; font-size: 14px; padding: 9px 12px; border: 1px solid #ECE6F3; border-radius: 10px; flex: 1 1 220px; min-width: 200px; background: #FFFFFF">
+<select aria-label="Rol" value="{{newRole}}" onChange="{{setRole}}" style="font: inherit; font-size: 14px; padding: 9px 12px; border: 1px solid #ECE6F3; border-radius: 10px; background: #FFFFFF"><option value="Marketing">Marketing</option><option value="Management">Management</option></select>
+
+<button type="button" onClick="{{invite}}" style="font: inherit; font-size: 14px; font-weight: 600; padding: 10px 16px; border-radius: 10px; border: 0; background: #C8283C; color: #FFFFFF; cursor: pointer">Uitnodiging sturen</button>
+<sc-if value="{{inviteMsg}}" hint-placeholder-val="{{ false }}"><span role="status" style="flex: 1 1 100%; font-size: 13px; font-weight: 600; color: {{inviteColor}}">{{inviteMsgText}}</span></sc-if>
+<span style="flex: 1 1 100%; font-size: 13px; color: #6B5E7A">De uitnodiging loopt via het portaal: de persoon krijgt één account voor alle apps waar die rol bij mag. Andere rollen geef je in het portaal.</span>
+</div>
+<sc-if value="{{portalMsg}}" hint-placeholder-val="{{ false }}"><div role="status" style="margin: 12px 22px 0; padding: 10px 14px; background: #FAF8FD; border-radius: 10px; font-size: 14px">In het echte dashboard opent hier het portaal op de pagina Gebruikers en rollen.</div></sc-if>
+<div style="overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 860px">
+<thead><tr style="text-align: left; color: #6B5E7A; font-size: 12px">
+<th style="padding: 10px 22px; border-bottom: 1px solid #ECE6F3; font-weight: 600">Naam</th>
+<th style="padding: 10px 12px; border-bottom: 1px solid #ECE6F3; font-weight: 600">Rol in het portaal</th>
+<th style="padding: 10px 12px; border-bottom: 1px solid #ECE6F3; font-weight: 600">Ziet in dit dashboard</th>
+<th style="padding: 10px 12px; border-bottom: 1px solid #ECE6F3; font-weight: 600">Locaties</th>
+<th style="padding: 10px 22px 10px 12px; border-bottom: 1px solid #ECE6F3; font-weight: 600">Status</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{people}}" as="u" hint-placeholder-count="4">
+<tr>
+<td style="padding: 12px 22px; border-bottom: 1px solid #F4F0F9; font-weight: 600">{{u.name}}</td>
+<td style="padding: 12px; border-bottom: 1px solid #F4F0F9"><span style="font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: {{u.roleBg}}; color: {{u.roleFg}}">{{u.role}}</span></td>
+<td style="padding: 12px; border-bottom: 1px solid #F4F0F9">{{u.sees}}</td>
+<td style="padding: 12px; border-bottom: 1px solid #F4F0F9"><span style="display: inline-flex; align-items: center; gap: 6px"><sc-for list="{{u.locs}}" as="l" hint-placeholder-count="4"><span title="{{l.name}}" style="width: 12px; height: 12px; border-radius: 50%; background: {{l.bg}}; border: 1.5px solid {{l.color}}; box-sizing: border-box"></span></sc-for><span style="font-size: 13px; color: #6B5E7A; margin-left: 4px">{{u.locText}}</span></span></td>
+<td style="padding: 12px 22px 12px 12px; border-bottom: 1px solid #F4F0F9"><span style="font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: {{u.stBg}}; color: {{u.stFg}}">{{u.status}}</span></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<div style="padding: 14px 22px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #6B5E7A; border-top: 1px solid #ECE6F3; background: #FAF8FD; border-radius: 0 0 12px 12px">
+<span><b style="color: #2B1E3F">Welke portaalrollen zien dit dashboard:</b> Beheer (alles, ook dit Beheer-scherm) · Management en Marketing (alles behalve Beheer).</span>
+<span>Andere rollen, zoals Keuken en Administratie, zien het marketingdashboard niet en staan hier dus niet tussen.</span>
+</div>
+</section>
+
+<section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px">
+<div style="background: #FFFFFF; border: 1px solid #ECE6F3; border-radius: 20px; padding: 20px 22px; display: flex; flex-direction: column; gap: 4px; min-width: 0">
+<h2 style="margin: 0 0 10px; font-family: Nunito, sans-serif; font-size: 18px; font-weight: 700">Koppelingen</h2>
+<sc-for list="{{links}}" as="k" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; padding: 12px 0; border-top: 1px solid #F4F0F9">
+<span style="font-weight: 600">{{k.name}}</span>
+<span style="font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: {{k.bg}}; color: {{k.fg}}">{{k.status}}</span>
+<span style="font-size: 13px; color: #6B5E7A">{{k.note}}</span>
+<button onClick="{{k.act}}" style="font: inherit; font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 10px; border: 1px solid #ECE6F3; background: #FFFFFF; color: #C8283C; cursor: pointer">{{k.action}}</button>
+</div>
+</sc-for>
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid #ECE6F3; border-radius: 20px; padding: 20px 22px; display: flex; flex-direction: column; gap: 4px; min-width: 0">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px">
+<h2 style="margin: 0; font-family: Nunito, sans-serif; font-size: 18px; font-weight: 700">Ophaalrondes</h2>
+<button onClick="{{fetchNow}}" style="font: inherit; font-size: 14px; font-weight: 600; padding: 9px 14px; border-radius: 10px; border: 0; background: #C8283C; color: #FFFFFF; cursor: pointer">Nu ophalen</button>
+</div>
+<sc-for list="{{runs}}" as="r" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 0; border-top: 1px solid #F4F0F9; font-size: 14px">
+<span>{{r.when}}</span>
+<span style="color: #6B5E7A">{{r.what}}</span>
+<span style="font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: {{r.bg}}; color: {{r.fg}}">{{r.status}}</span>
+</div>
+</sc-for>
+<p style="margin: 8px 0 0; font-size: 13px; color: #6B5E7A">Elke nacht om 03:30 de laatste 35 dagen; op zondag 90 dagen.</p>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { added: [], newLoc: 'bb', users: [
+      { name: 'Mick', mail: '[e-mailadres]', role: 'Beheerder', sees: 'Alles, ook Beheer', hg: true, kbb: true, hbvp: true, bb: true, last: 'vandaag' },
+      { name: 'Anouk', mail: '[e-mailadres]', role: 'Beheerder', sees: 'Alles, ook Beheer', hg: true, kbb: true, hbvp: true, bb: true, last: '[…]' },
+      { name: '[Beheerder Betovering]', mail: '[e-mailadres]', role: 'Alleen lezen (eigen locatie)', sees: 'Mini-overzicht', hg: false, kbb: false, hbvp: false, bb: true, last: 'nog niet' },
+      { name: '[Leidinggevende H&G]', mail: '[e-mailadres]', role: 'Alleen lezen (eigen locatie)', sees: 'Mini-overzicht', hg: true, kbb: false, hbvp: false, bb: false, last: 'nog niet' }
+    ], newName: '', newMail: '', newRole: 'Marketing', msg: null, linked: {}, explain: false, extraRuns: [] };
+  }
+  renderVals() {
+    const R = {
+      'Beheerder': { roleBg: '#ECEDEF', roleFg: '#3A3F4A', roleBorder: '#C9CCD2' },
+      'Marketing': { roleBg: '#F4F0F9', roleFg: '#C8283C', roleBorder: '#E9C3C9' },
+      'Alleen lezen (eigen locatie)': { roleBg: '#FAF8FD', roleFg: '#6B5E7A', roleBorder: '#ECE6F3' }
+    };
+    const st = this.state;
+    const LC = { hg: ['Hans & Grietje', '#E41C2D'], kbb: ['Kabouterbos', '#D99A1F'], hbvp: ['Heksenblotevoetenpad', '#3F7A46'], bb: ['Betovering', '#6B4596'] };
+    const RS = { 'Beheer': ['#EDEAF5', '#3B2D6B', 'Alles, ook Beheer'], 'Management': ['#F4F0F9', '#2B1E3F', 'Alles behalve Beheer'], 'Marketing': ['#FBEFF1', '#A61F31', 'Alles behalve Beheer'], 'Leidinggevende': ['#F4F0F9', '#6B5E7A', 'Mini-overzicht'] };
+    const SS = { 'Actief': ['#E5F2E8', '#22603A'], 'Uitgenodigd': ['#FDF1DE', '#8A5A00'] };
+    const people = [...[
+      { name: 'Job', role: 'Beheer', locs: ['hg', 'kbb', 'hbvp', 'bb'], status: 'Actief' },
+      { name: 'Anouk', role: 'Marketing', locs: ['hg', 'kbb', 'hbvp', 'bb'], status: 'Uitgenodigd' },
+      { name: '[Naam]', role: 'Management', locs: ['hg', 'kbb', 'hbvp', 'bb'], status: 'Uitgenodigd' }
+    ], ...st.added].map((u) => ({ ...u, roleBg: RS[u.role][0], roleFg: RS[u.role][1], sees: RS[u.role][2], stBg: SS[u.status][0], stFg: SS[u.status][1],
+      locText: u.locs.length === 4 ? 'Alle locaties' : u.locs.map((k) => LC[k][0]).join(', '),
+      locs: Object.keys(LC).map((k) => ({ name: LC[k][0], color: LC[k][1], bg: u.locs.includes(k) ? LC[k][1] : '#FFFFFF' })) }));
+
+    const ok = { bg: '#E7F3EA', fg: '#22603A' }, off = { bg: '#F4F0F9', fg: '#6B5E7A' }, warn = { bg: '#FFF1DC', fg: '#7A4E0B' };
+    const L = st.linked;
+    const links = [
+      { key: 'meta', name: 'Meta – Facebook en Instagram', status: 'Gekoppeld', ...ok, note: L.meta ? '8 accounts · zojuist opnieuw gekoppeld' : '8 accounts · koppeling op naam van de beheerder', action: 'Opnieuw koppelen' },
+      { key: 'ads', name: 'Meta – advertenties', status: L.ads ? 'Gekoppeld' : 'Niet gekoppeld', ...(L.ads ? ok : off), note: L.ads ? '4 advertentieaccounts · recht ads_read' : 'Nodig voor het tabblad Advertenties (recht ads_read)', action: L.ads ? 'Opnieuw koppelen' : 'Koppelen' },
+      { key: 'ai', name: 'AI-samenvatting', status: 'Sleutel ontbreekt', ...warn, note: st.explain ? 'Maak een sleutel aan in de Anthropic Console en zet die als ANTHROPIC_API_KEY bij de geheimen van Supabase. Daarna verschijnt de samenvatting vanzelf.' : 'ANTHROPIC_API_KEY in Supabase zetten', action: st.explain ? 'Sluiten' : 'Uitleg' },
+      { key: 'tiktok', name: 'TikTok', status: L.tiktok ? 'Gekoppeld' : 'Niet gekoppeld', ...(L.tiktok ? ok : off), note: 'Eigen developer-account bij TikTok nodig', action: L.tiktok ? 'Opnieuw koppelen' : 'Koppelen' }
+    ].map((k) => ({ ...k, act: () => k.key === 'ai' ? this.setState({ explain: !st.explain }) : this.setState({ linked: { ...L, [k.key]: true } }) }));
+    const runs = [
+      { when: '25 nov 12:28', what: 'Handmatig · 8 accounts · 190 posts', status: 'Gelukt', ...ok },
+      { when: '21 nov 03:30', what: 'Nacht · 8 accounts', status: 'Gelukt', ...ok },
+      { when: '20 nov 03:30', what: 'Nacht · 8 accounts', status: 'Gelukt', ...ok },
+      { when: '19 nov 03:30', what: 'Nacht · 8 accounts', status: 'Gelukt', ...ok }
+    ];
+    const now = new Date(); const pad = (n) => String(n).padStart(2, '0');
+    const allRuns = [...st.extraRuns, ...runs];
+    return { people, links, runs: allRuns, portalMsg: !!st.portal, openPortal: () => this.setState({ portal: true }),
+      newMail: st.newMail, newRole: st.newRole, newLoc: st.newLoc, needLoc: st.newRole === 'Leidinggevende',
+      newName: st.newName, setName: (e) => this.setState({ newName: e.target.value, msg: null }),
+      setMail: (e) => this.setState({ newMail: e.target.value, msg: null }), setRole: (e) => this.setState({ newRole: ['Marketing', 'Management'].includes(e.target.value) ? e.target.value : 'Marketing' }), setLoc: (e) => this.setState({ newLoc: e.target.value }),
+      invite: () => {
+        if (!(st.newName || '').trim()) { this.setState({ msg: 'errname' }); return; }
+        if (!/.+@.+\..+/.test(st.newMail || '')) { this.setState({ msg: 'err' }); return; }
+        const name = st.newName.trim();
+        const locs = st.newRole === 'Leidinggevende' ? [st.newLoc] : ['hg', 'kbb', 'hbvp', 'bb'];
+        this.setState({ added: [...st.added, { name, role: st.newRole, locs, status: 'Uitgenodigd' }], newName: '', newMail: '', msg: 'ok:' + name });
+      },
+      inviteMsg: !!st.msg, inviteColor: (st.msg === 'err' || st.msg === 'errname') ? '#9B2C24' : '#22603A',
+      inviteMsgText: st.msg === 'errname' ? 'Vul een naam in.' : st.msg === 'err' ? 'Vul een geldig e-mailadres in.' : st.msg ? 'Uitnodiging verstuurd naar ' + st.msg.slice(3) + '. Die staat nu ook in het portaal.' : '',
+      fetchNow: () => this.setState({ extraRuns: [{ when: `9 dec ${pad(now.getHours())}:${pad(now.getMinutes())}`, what: 'Handmatig · 8 accounts', status: 'Gelukt', ...ok }, ...st.extraRuns] })
+    };
+  }
+}
+</script>
+</body>
+</html>

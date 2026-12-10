@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Periodekeuze – alternatieven</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F2EFEA}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F2EFEA; color: #1E2028; font-family: Inter, system-ui, sans-serif; font-size: 15px">
+<main style="max-width: 1360px; margin: 0 auto; padding: 40px 32px 64px; display: flex; flex-direction: column; gap: 28px">
+
+<div>
+<h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 30px; font-weight: 700">Periode en vergelijking: vier alternatieven</h1>
+<p style="margin: 6px 0 0; color: #5F6470; font-size: 15px">Probeer ze uit; het resultaat onder elk voorbeeld rekent mee met het echte bereik per maand (jan 2025 – okt 2026). Het is nu nov 2026, dus "deze maand" heeft nog geen cijfers.</p>
+</div>
+
+<section style="background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 12px; padding: 22px 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap"><span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 22px; font-weight: 700; color: #C8283C">A</span><h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 20px; font-weight: 700">Bladeren per maand</h2><span style="font-size: 13px; color: #5F6470">Pijltjes om terug of vooruit te gaan; de vergelijking gaat vanzelf mee</span></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; background: #F7F4EE; border-radius: 12px">
+<div role="group" aria-label="Soort periode" style="display: flex; background: #F2EEE7; border: 1px solid #E8E3DA; border-radius: 10px; padding: 3px"><sc-for list="{{aGran}}" as="x" hint-placeholder-count="3"><button onClick="{{x.pick}}" aria-pressed="{{x.pressed}}" style="{{x.st}}">{{x.label}}</button></sc-for></div>
+<div style="display: flex; align-items: center; gap: 4px; background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 10px; padding: 3px">
+<button onClick="{{aPrev}}" disabled="{{aPrevOff}}" aria-label="Terug" style="width: 40px; height: 40px; border: 0; border-radius: 8px; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: {{aPrevOp}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E2028" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg></button>
+<span style="font-weight: 700; font-size: 16px; min-width: 170px; text-align: center">{{aLabel}}</span>
+<button onClick="{{aNext}}" disabled="{{aNextOff}}" aria-label="Vooruit" style="width: 40px; height: 40px; border: 0; border-radius: 8px; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: {{aNextOp}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E2028" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg></button>
+</div>
+<span style="font-size: 14px; color: #5F6470">vergelijk met</span>
+<div role="group" aria-label="Vergelijken met" style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{aCmp}}" as="x" hint-placeholder-count="3"><button onClick="{{x.pick}}" aria-pressed="{{x.pressed}}" style="{{x.st}}">{{x.label}}</button></sc-for></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; padding: 12px 16px; border: 1px solid #E8E3DA; border-radius: 10px; font-size: 14px">
+<span style="font-size: 12px; font-weight: 600; color: #5F6470; text-transform: uppercase; letter-spacing: 0.04em">Resultaat</span>
+<span style="display: inline-flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #C8283C"></span><b>{{resA.pLabel}}</b><span style="color: #5F6470">{{resA.pReach}} bereik</span></span>
+<sc-if value="{{resA.hasCmp}}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #F4A27E"></span><b>{{resA.cLabel}}</b><span style="color: #5F6470">{{resA.cReach}} bereik</span></span><span style="font-weight: 700; color: {{resA.diffColor}}">{{resA.diff}} per maand</span></sc-if>
+<sc-if value="{{resA.note}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #8A5A00">{{resA.noteText}}</span></sc-if>
+</div>
+<ul style="margin: 0; padding-left: 18px; font-size: 14px; display: flex; flex-direction: column; gap: 4px">
+<li>Past het best bij het maandoverleg: één klik terug en je staat goed.</li>
+<li style="color: #5F6470">Geen vrije perioden zoals sep – okt samen.</li>
+</ul>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 12px; padding: 22px 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap"><span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 22px; font-weight: 700; color: #C8283C">B</span><h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 20px; font-weight: 700">Twee losse knoppen</h2><span style="font-size: 13px; color: #5F6470">Zoals Google Analytics: eerst de periode, dan apart de vergelijking</span></div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; padding: 14px 16px; background: #F7F4EE; border-radius: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px; position: relative">
+<span style="font-size: 12px; font-weight: 600; color: #5F6470">Periode</span>
+<button onClick="{{bTogP}}" aria-expanded="{{bOpenPStr}}" style="font: inherit; font-size: 15px; font-weight: 600; padding: 10px 14px; border-radius: 10px; border: 1px solid #C8283C; background: #FFFFFF; color: #1E2028; display: inline-flex; align-items: center; gap: 10px; cursor: pointer"><span style="width: 10px; height: 10px; border-radius: 3px; background: #C8283C"></span>{{bPBtn}}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5F6470" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></button>
+<sc-if value="{{bOpenP}}" hint-placeholder-val="{{ false }}"><div role="menu" style="background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 10px; padding: 6px; display: flex; flex-direction: column; min-width: 240px; box-shadow: 0 8px 24px rgba(30,32,40,0.1)"><sc-for list="{{bPOpts}}" as="x" hint-placeholder-count="7"><button role="menuitem" onClick="{{x.pick}}" style="{{x.st}}">{{x.label}}<span style="color: #5F6470; font-weight: 400">{{x.hint}}</span></button></sc-for></div></sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: #5F6470">Vergelijken met</span>
+<button onClick="{{bTogC}}" aria-expanded="{{bOpenCStr}}" style="font: inherit; font-size: 15px; font-weight: 600; padding: 10px 14px; border-radius: 10px; border: 1px solid #E8E3DA; background: #FFFFFF; color: #1E2028; display: inline-flex; align-items: center; gap: 10px; cursor: pointer"><span style="width: 10px; height: 10px; border-radius: 3px; background: #F4A27E"></span>{{bCBtn}}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5F6470" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></button>
+<sc-if value="{{bOpenC}}" hint-placeholder-val="{{ false }}"><div role="menu" style="background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 10px; padding: 6px; display: flex; flex-direction: column; min-width: 240px; box-shadow: 0 8px 24px rgba(30,32,40,0.1)"><sc-for list="{{bCOpts}}" as="x" hint-placeholder-count="4"><button role="menuitem" onClick="{{x.pick}}" style="{{x.st}}">{{x.label}}<span style="color: #5F6470; font-weight: 400">{{x.hint}}</span></button></sc-for></div></sc-if>
+</div>
+<sc-if value="{{bCustom}}" hint-placeholder-val="{{ false }}"><div style="flex: 1 1 100%; display: flex; flex-direction: column; gap: 8px; background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 10px; padding: 12px 14px"><span style="font-size: 13px; color: #5F6470">{{bCustomHint}}</span><div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px"><span style="font-size: 11px; color: #5F6470; grid-column: 1 / span 12">2025</span><span style="font-size: 11px; color: #5F6470; grid-column: 13 / span 12">2026</span></div>
+<div style="display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px"><sc-for list="{{bGrid}}" as="x" hint-placeholder-count="24"><button onClick="{{x.pick}}" aria-label="{{x.aria}}" disabled="{{x.disabled}}" style="{{x.st}}">{{x.label}}</button></sc-for></div>
+</div></div></sc-if>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; padding: 12px 16px; border: 1px solid #E8E3DA; border-radius: 10px; font-size: 14px">
+<span style="font-size: 12px; font-weight: 600; color: #5F6470; text-transform: uppercase; letter-spacing: 0.04em">Resultaat</span>
+<span style="display: inline-flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #C8283C"></span><b>{{resB.pLabel}}</b><span style="color: #5F6470">{{resB.pReach}} bereik</span></span>
+<sc-if value="{{resB.hasCmp}}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #F4A27E"></span><b>{{resB.cLabel}}</b><span style="color: #5F6470">{{resB.cReach}} bereik</span></span><span style="font-weight: 700; color: {{resB.diffColor}}">{{resB.diff}} per maand</span></sc-if>
+<sc-if value="{{resB.note}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #8A5A00">{{resB.noteText}}</span></sc-if>
+</div>
+<ul style="margin: 0; padding-left: 18px; font-size: 14px; display: flex; flex-direction: column; gap: 4px">
+<li>Je ziet altijd wát je met wát vergelijkt; de kalender komt alleen bij "Zelf kiezen".</li>
+<li style="color: #5F6470">Twee klikken als je beide wilt veranderen.</li>
+</ul>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 12px; padding: 22px 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap"><span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 22px; font-weight: 700; color: #C8283C">C</span><h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 20px; font-weight: 700">Knoppen altijd zichtbaar</h2><span style="font-size: 13px; color: #5F6470">Geen uitklapmenu: twee rijen keuzeknoppen, zoals de filters op Posts</span></div>
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; background: #F7F4EE; border-radius: 12px">
+<div style="display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 10px; align-items: center"><span style="font-size: 14px; font-weight: 600">Periode</span><div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><sc-for list="{{cP}}" as="x" hint-placeholder-count="6"><button onClick="{{x.pick}}" aria-pressed="{{x.pressed}}" style="{{x.st}}">{{x.label}}</button></sc-for><span style="font-size: 13px; color: #5F6470; margin-left: 6px">= {{resC.pLabel}}</span></div></div>
+<div style="display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 10px; align-items: center"><span style="font-size: 14px; font-weight: 600">Vergelijken met</span><div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><sc-for list="{{cC}}" as="x" hint-placeholder-count="3"><button onClick="{{x.pick}}" aria-pressed="{{x.pressed}}" style="{{x.st}}">{{x.label}}</button></sc-for><span style="font-size: 13px; color: #5F6470; margin-left: 6px">= {{resC.cLabel}}</span></div></div>
+<sc-if value="{{cCustom}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px; background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 10px; padding: 12px 14px"><span style="font-size: 13px; color: #5F6470">Klik een begin- en eindmaand.</span><div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px"><span style="font-size: 11px; color: #5F6470; grid-column: 1 / span 12">2025</span><span style="font-size: 11px; color: #5F6470; grid-column: 13 / span 12">2026</span></div>
+<div style="display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px"><sc-for list="{{cGrid}}" as="x" hint-placeholder-count="24"><button onClick="{{x.pick}}" aria-label="{{x.aria}}" disabled="{{x.disabled}}" style="{{x.st}}">{{x.label}}</button></sc-for></div>
+</div></div></sc-if>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; padding: 12px 16px; border: 1px solid #E8E3DA; border-radius: 10px; font-size: 14px">
+<span style="font-size: 12px; font-weight: 600; color: #5F6470; text-transform: uppercase; letter-spacing: 0.04em">Resultaat</span>
+<span style="display: inline-flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #C8283C"></span><b>{{resC.pLabel}}</b><span style="color: #5F6470">{{resC.pReach}} bereik</span></span>
+<sc-if value="{{resC.hasCmp}}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #F4A27E"></span><b>{{resC.cLabel}}</b><span style="color: #5F6470">{{resC.cReach}} bereik</span></span><span style="font-weight: 700; color: {{resC.diffColor}}">{{resC.diff}} per maand</span></sc-if>
+<sc-if value="{{resC.note}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #8A5A00">{{resC.noteText}}</span></sc-if>
+</div>
+<ul style="margin: 0; padding-left: 18px; font-size: 14px; display: flex; flex-direction: column; gap: 4px">
+<li>Alles in één klik en je ziet direct wat aan staat; dezelfde manier als op Posts.</li>
+<li style="color: #5F6470">Neemt meer ruimte bovenaan in.</li>
+</ul>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 12px; padding: 22px 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap"><span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 22px; font-weight: 700; color: #C8283C">D</span><h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 20px; font-weight: 700">Maandenbalk</h2><span style="font-size: 13px; color: #5F6470">Klik een maand, of klik een begin- en eindmaand; de vergelijking kleurt er vanzelf naast</span></div>
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; background: #F7F4EE; border-radius: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px"><span style="font-size: 11px; color: #5F6470; grid-column: 1 / span 12">2025</span><span style="font-size: 11px; color: #5F6470; grid-column: 13 / span 12">2026</span></div>
+<div style="display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px"><sc-for list="{{dGrid}}" as="x" hint-placeholder-count="24"><button onClick="{{x.pick}}" aria-label="{{x.aria}}" disabled="{{x.disabled}}" style="{{x.st}}">{{x.label}}</button></sc-for></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><span style="font-size: 14px; color: #5F6470">{{dHint}}</span><span style="flex: 1"></span><span style="font-size: 14px; color: #5F6470">vergelijk met</span><sc-for list="{{dCmp}}" as="x" hint-placeholder-count="3"><button onClick="{{x.pick}}" aria-pressed="{{x.pressed}}" style="{{x.st}}">{{x.label}}</button></sc-for></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; padding: 12px 16px; border: 1px solid #E8E3DA; border-radius: 10px; font-size: 14px">
+<span style="font-size: 12px; font-weight: 600; color: #5F6470; text-transform: uppercase; letter-spacing: 0.04em">Resultaat</span>
+<span style="display: inline-flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #C8283C"></span><b>{{resD.pLabel}}</b><span style="color: #5F6470">{{resD.pReach}} bereik</span></span>
+<sc-if value="{{resD.hasCmp}}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #F4A27E"></span><b>{{resD.cLabel}}</b><span style="color: #5F6470">{{resD.cReach}} bereik</span></span><span style="font-weight: 700; color: {{resD.diffColor}}">{{resD.diff}} per maand</span></sc-if>
+<sc-if value="{{resD.note}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #8A5A00">{{resD.noteText}}</span></sc-if>
+</div>
+<ul style="margin: 0; padding-left: 18px; font-size: 14px; display: flex; flex-direction: column; gap: 4px">
+<li>Heel visueel: je ziet waar je periode in de tijd valt.</li>
+<li style="color: #5F6470">Lastiger op een telefoon en het meeste werk om te bouwen.</li>
+</ul>
+</section>
+
+<section style="background: #FBF2F3; border: 1px solid #E9C3C9; border-radius: 12px; padding: 18px 22px; font-size: 15px">
+<b>Mijn advies: A of B.</b> Bij de maandelijkse voorbereiding wil je meestal "vorige maand tegenover de maand ervoor". A doet dat met het minste nadenken; B houdt meer vrijheid en blijft overzichtelijk.
+</section>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      aGran: 'm', aEnd: 21, aCmp: 'prev',
+      bP: 'prevMonth', bC: 'prev', bOpenP: false, bOpenC: false, bCustP: { s: 21, e: 21 }, bCustC: { s: 20, e: 20 }, bPick: null, bEditing: null,
+      cP: 'prevMonth', cC: 'prev', cCust: { s: 21, e: 21 }, cPick: null,
+      dRange: { s: 21, e: 21 }, dPick: null, dCmp: 'prev'
+    };
+  }
+  renderVals() {
+    const st = this.state;
+    const REACH = [179223,94401,94847,184713,341099,293476,522185,253601,162861,403056,636374,463466,350954,534698,275857,242814,400536,134604,139181,230127,191957,195118];
+    const LAST = 21, NOW = 22, MAXI = 23;
+    const MS = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+    const ml = (i) => MS[((i % 12) + 12) % 12] + ' ' + (2025 + Math.floor(i / 12));
+    const lab = (r) => {
+      if (r.s === r.e) return ml(r.s);
+      const y1 = 2025 + Math.floor(r.s / 12), y2 = 2025 + Math.floor(r.e / 12);
+      if (r.s % 12 === 0 && r.e % 12 === 11 && y1 === y2) return 'heel ' + y1;
+      return y1 === y2 ? MS[r.s % 12] + ' – ' + ml(r.e) : ml(r.s) + ' – ' + ml(r.e);
+    };
+    const nl = (n) => n.toLocaleString('nl-NL');
+    const sum = (r) => { let t = 0, n = 0, miss = false; for (let i = r.s; i <= r.e; i++) { if (i >= 0 && i <= LAST) { t += REACH[i]; n++; } else miss = true; } return { t, n, miss }; };
+    const cmpOf = (r, mode) => { const len = r.e - r.s + 1; if (mode === 'prev') return { s: r.s - len, e: r.e - len }; if (mode === 'year') return { s: r.s - 12, e: r.e - 12 }; return null; };
+    const result = (p, c) => {
+      const a = sum(p), b = c ? sum(c) : null;
+      const res = { pLabel: lab(p), pReach: a.n ? nl(a.t) : 'nog geen cijfers', hasCmp: !!c, cLabel: c ? lab(c) : '', cReach: b && b.n ? nl(b.t) : 'geen cijfers', diff: '', diffColor: '#5F6470', note: false, noteText: '' };
+      if (b && a.n && b.n) { const d = (a.t / a.n) / (b.t / b.n) - 1; res.diff = (d >= 0 ? '+' : '−') + Math.abs(d * 100).toFixed(1).replace('.', ',') + '%'; res.diffColor = d >= 0 ? '#2F7A3E' : '#B3261E'; }
+      if (a.miss || (b && b.miss)) { res.note = true; res.noteText = 'Let op: een deel van deze maanden heeft (nog) geen cijfers; cijfers lopen vanaf jan 2025 tot en met okt 2026.'; }
+      return res;
+    };
+    const chipSt = (on, kind) => {
+      const base = 'font: inherit; font-size: 13px; padding: 7px 13px; border-radius: 999px; cursor: pointer; ';
+      if (kind === 'seg') return 'font: inherit; font-size: 14px; padding: 8px 14px; border: 0; border-radius: 8px; cursor: pointer; ' + (on ? 'font-weight: 600; background: #FFFFFF; color: #1E2028;' : 'background: transparent; color: #5F6470;');
+      if (kind === 'cmp') return base + (on ? 'font-weight: 600; border: 1px solid #F4A27E; background: #FCE3D7; color: #1E2028;' : 'border: 1px solid #E8E3DA; background: #FFFFFF; color: #1E2028;');
+      return base + (on ? 'font-weight: 600; border: 1px solid #C8283C; background: #C8283C; color: #FFFFFF;' : 'border: 1px solid #E8E3DA; background: #FFFFFF; color: #1E2028;');
+    };
+    const set = (o) => this.setState(o);
+    const CMPS = [['prev', 'Periode ervoor'], ['year', 'Vorig jaar'], ['none', 'Niet vergelijken']];
+
+    // A
+    const gl = { m: 'Maand', q: 'Kwartaal', y: 'Jaar' };
+    const aRange = (() => { const e = st.aEnd; if (st.aGran === 'm') return { s: e, e }; if (st.aGran === 'q') { const s = e - (e % 3); return { s, e: Math.min(s + 2, LAST) }; } const s = e - (e % 12); return { s, e: Math.min(s + 11, LAST) }; })();
+    const aStep = st.aGran === 'm' ? 1 : st.aGran === 'q' ? 3 : 12;
+    const aPrevOk = aRange.s - aStep >= 0, aNextOk = aRange.e < LAST;
+    const aCmpR = (() => { if (st.aCmp === 'none') return null; if (st.aCmp === 'year') return { s: aRange.s - 12, e: aRange.e - 12 }; if (st.aGran === 'm') return { s: aRange.s - 1, e: aRange.s - 1 }; if (st.aGran === 'q') return { s: aRange.s - 3, e: aRange.e - 3 }; return { s: aRange.s - 12, e: aRange.e - 12 }; })();
+    const aLabelTxt = st.aGran === 'q' ? 'Q' + (Math.floor((aRange.s % 12) / 3) + 1) + ' ' + (2025 + Math.floor(aRange.s / 12)) + (aRange.e - aRange.s < 2 ? ' (t/m ' + MS[aRange.e % 12] + ')' : '') : st.aGran === 'y' ? String(2025 + Math.floor(aRange.s / 12)) + (aRange.e % 12 !== 11 ? ' (t/m ' + MS[aRange.e % 12] + ')' : '') : MS[aRange.s % 12].replace(/^./, (c) => c) + ' ' + (2025 + Math.floor(aRange.s / 12));
+    const aCmpNames = { prev: st.aGran === 'm' ? 'Vorige maand' : st.aGran === 'q' ? 'Vorig kwartaal' : 'Vorig jaar', year: 'Zelfde periode vorig jaar', none: 'Niets' };
+    const aCmpKeys = st.aGran === 'y' ? ['prev', 'none'] : ['prev', 'year', 'none'];
+
+    // presets for B and C
+    const PRE = { thisMonth: ['Deze maand', { s: NOW, e: NOW }], prevMonth: ['Vorige maand', { s: 21, e: 21 }], last3: ['Laatste 3 maanden', { s: 19, e: 21 }], last6: ['Laatste 6 maanden', { s: 16, e: 21 }], thisYear: ['Dit jaar', { s: 12, e: 21 }], lastYear: ['Heel 2025', { s: 0, e: 11 }] };
+    const gridOf = (sel, cmp, pickFn) => Array.from({ length: 24 }, (_, i) => {
+      const inS = sel && i >= sel.s && i <= sel.e, inC = cmp && i >= cmp.s && i <= cmp.e;
+      const off = i > LAST;
+      let style = 'height: 40px; padding: 0; border-radius: 6px; font: inherit; font-size: 12px; cursor: pointer; ';
+      if (off) style += 'background: #F2EEE7; border: 1px dashed #C9CBD1; color: #9A9EA6; cursor: default;';
+      else if (inS) style += 'background: #C8283C; border: 1px solid #C8283C; color: #FFFFFF; font-weight: 700;';
+      else if (inC) style += 'background: #F4A27E; border: 1px solid #F4A27E; color: #1E2028; font-weight: 700;';
+      else style += 'background: #FFFFFF; border: 1px solid #E8E3DA; color: #1E2028;';
+      return { label: MS[i % 12].slice(0, 3), aria: ml(i), disabled: off, st: style, pick: () => { if (!off) pickFn(i); } };
+    });
+    const rangePick = (pickKey, rangeKey, extra) => (i) => {
+      const cur = this.state[pickKey];
+      if (cur === null) set({ [pickKey]: i, [rangeKey]: { s: i, e: i }, ...(extra || {}) });
+      else set({ [pickKey]: null, [rangeKey]: { s: Math.min(cur, i), e: Math.max(cur, i) }, ...(extra || {}) });
+    };
+
+    // B
+    const bPR = st.bP === 'custom' ? st.bCustP : PRE[st.bP][1];
+    const bCR = st.bC === 'custom' ? st.bCustC : cmpOf(bPR, st.bC);
+    const bPOpts = [...Object.keys(PRE), 'custom'].map((k) => ({ label: k === 'custom' ? 'Zelf kiezen…' : PRE[k][0], hint: k === 'custom' ? '' : ' · ' + lab(PRE[k][1]), st: 'font: inherit; font-size: 14px; text-align: left; padding: 9px 12px; border: 0; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; ' + (st.bP === k ? 'background: #F2EEE7; color: #C8283C; font-weight: 600;' : 'background: transparent; color: #1E2028;'),
+      pick: () => set({ bP: k, bOpenP: false, bEditing: k === 'custom' ? 'p' : null, bPick: null, ...(k === 'custom' ? { bCustP: bPR } : {}) }) }));
+    const bCOpts = [...CMPS, ['custom', 'Zelf kiezen…']].map(([k, l]) => { const r = k === 'custom' || k === 'none' ? null : cmpOf(bPR, k); return { label: l, hint: r ? ' · ' + lab(r) : '', st: 'font: inherit; font-size: 14px; text-align: left; padding: 9px 12px; border: 0; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; ' + (st.bC === k ? 'background: #FCE3D7; font-weight: 600;' : 'background: transparent;') + ' color: #1E2028;',
+      pick: () => set({ bC: k, bOpenC: false, bEditing: k === 'custom' ? 'c' : null, bPick: null, ...(k === 'custom' ? { bCustC: bCR || bPR } : {}) }) }; });
+    const bGrid = gridOf(bPR, bCR, st.bEditing === 'c' ? rangePick('bPick', 'bCustC') : rangePick('bPick', 'bCustP'));
+
+    // C
+    const cPR = st.cP === 'custom' ? st.cCust : PRE[st.cP][1];
+    const cCR = cmpOf(cPR, st.cC);
+    const cP = [...Object.keys(PRE).filter((k) => k !== 'thisMonth'), 'thisMonth', 'custom'].map((k) => ({ label: k === 'custom' ? 'Zelf kiezen…' : PRE[k][0], pressed: String(st.cP === k), st: chipSt(st.cP === k), pick: () => set({ cP: k, cPick: null, ...(k === 'custom' ? { cCust: cPR } : {}) }) }));
+    const cC = CMPS.map(([k, l]) => ({ label: l, pressed: String(st.cC === k), st: chipSt(st.cC === k, 'cmp'), pick: () => set({ cC: k }) }));
+
+    // D
+    const dCR = cmpOf(st.dRange, st.dCmp);
+    const dGrid = gridOf(st.dRange, dCR, rangePick('dPick', 'dRange'));
+
+    return {
+      aGran: ['m', 'q', 'y'].map((k) => ({ label: gl[k], pressed: String(st.aGran === k), st: chipSt(st.aGran === k, 'seg'), pick: () => set({ aGran: k, aEnd: LAST, aCmp: k === 'y' && st.aCmp === 'year' ? 'prev' : st.aCmp }) })),
+      aLabel: aLabelTxt, aPrev: () => aPrevOk && set({ aEnd: aRange.s - 1 }), aNext: () => aNextOk && set({ aEnd: Math.min(aRange.e + aStep, LAST) }),
+      aPrevOff: !aPrevOk, aNextOff: !aNextOk, aPrevOp: aPrevOk ? 1 : 0.3, aNextOp: aNextOk ? 1 : 0.3,
+      aCmp: aCmpKeys.map((k) => ({ label: aCmpNames[k], pressed: String(st.aCmp === k), st: chipSt(st.aCmp === k, 'cmp'), pick: () => set({ aCmp: k }) })),
+      resA: result(aRange, aCmpR),
+      bTogP: () => set({ bOpenP: !st.bOpenP, bOpenC: false }), bTogC: () => set({ bOpenC: !st.bOpenC, bOpenP: false }),
+      bOpenP: st.bOpenP, bOpenC: st.bOpenC, bOpenPStr: String(st.bOpenP), bOpenCStr: String(st.bOpenC),
+      bPBtn: (st.bP === 'custom' ? 'Zelf gekozen' : PRE[st.bP][0]) + ' · ' + lab(bPR),
+      bCBtn: st.bC === 'none' ? 'Niet vergelijken' : (st.bC === 'custom' ? 'Zelf gekozen' : CMPS.find((x) => x[0] === st.bC)[1]) + ' · ' + lab(bCR),
+      bPOpts, bCOpts, bCustom: st.bEditing !== null, bGrid,
+      bCustomHint: (st.bEditing === 'c' ? 'Vergelijking kiezen: ' : 'Periode kiezen: ') + (st.bPick === null ? 'klik een beginmaand (of twee keer dezelfde maand).' : 'klik nu de eindmaand.'),
+      resB: result(bPR, bCR),
+      cP, cC, cCustom: st.cP === 'custom', cGrid: gridOf(cPR, cCR, rangePick('cPick', 'cCust')), resC: result(cPR, cCR),
+      dGrid, dCmp: CMPS.map(([k, l]) => ({ label: l, pressed: String(st.dCmp === k), st: chipSt(st.dCmp === k, 'cmp'), pick: () => set({ dCmp: k }) })),
+      dHint: st.dPick === null ? 'Klik een maand, of klik twee maanden voor een langere periode.' : 'Klik nu de eindmaand (of dezelfde maand voor één maand).',
+      resD: result(st.dRange, dCR)
+    };
+  }
+}
+</script>
+</body>
+</html>

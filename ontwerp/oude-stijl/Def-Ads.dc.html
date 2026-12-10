@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Advertenties</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F2EFEA}
+a{color:#C8283C}a:hover{color:#A61F31}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F2EFEA; color: #1E2028; font-family: Inter, system-ui, sans-serif; font-size: 15px">
+
+<header style="background: #FFFFFF; border-bottom: 1px solid #E8E3DA">
+<div style="max-width: 1360px; margin: 0 auto; padding: 0 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; min-height: 68px">
+<div style="display: flex; align-items: center; gap: 10px">
+<img src="/_blob/6a9aae801e106aba87353b67553d76ce" alt="Hans &amp; Grietje" style="height: 44px; width: auto; display: block">
+<span style="font-family: 'Source Serif 4', Georgia, serif; font-weight: 700; font-size: 16px; color: #5F6470">Marketingdashboard</span>
+</div>
+<nav aria-label="Schermen" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
+<a href="Def-Main.dc.html" style="padding: 10px 14px; border-radius: 8px; color: #5F6470; font-weight: 500; text-decoration: none">Data-overzicht</a>
+<a href="Def-Posts.dc.html" style="padding: 10px 14px; border-radius: 8px; color: #5F6470; font-weight: 500; text-decoration: none">Posts</a>
+<a href="Def-Ads.dc.html" aria-current="page" style="padding: 10px 14px; border-radius: 8px; background: #F2EEE7; color: #C8283C; font-weight: 600; text-decoration: none">Advertenties</a>
+<a href="Def-Beheer.dc.html" style="padding: 10px 14px; border-radius: 8px; color: #5F6470; font-weight: 500; text-decoration: none">Beheer</a>
+</nav>
+<span style="color: #5F6470; font-size: 14px">Marketing · laatst bijgewerkt 25 nov, 03:30</span>
+</div>
+</header>
+
+<main style="max-width: 1360px; margin: 0 auto; padding: 28px 32px 64px; display: flex; flex-direction: column; gap: 24px">
+
+<div>
+<h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 26px; font-weight: 800; letter-spacing: -0.01em">Advertenties</h1>
+<p style="margin: 4px 0 0; color: #5F6470; font-size: 14px">{{subtitle}}</p>
+</div>
+
+<section aria-label="Filters" style="background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; align-items: center"><span style="font-size: 14px; font-weight: 600">Periode</span><div role="group" aria-label="Periode" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><sc-for list="{{perChips}}" as="c" hint-placeholder-count="5"><button onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="{{c.st}}">{{c.label}}</button></sc-for><span style="display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-size: 14px; font-weight: 600"><span style="width: 10px; height: 10px; border-radius: 3px; background: #C8283C"></span>{{perLabel}}</span></div></div>
+<sc-if value="{{showBar}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; background: #F7F4EE; border: 1px solid #E8E3DA; border-radius: 10px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 14px; font-weight: 600">Zelf een periode kiezen</span><button onClick="{{closeBar}}" style="font: inherit; font-size: 14px; font-weight: 600; padding: 7px 14px; border-radius: 8px; border: 0; background: #C8283C; color: #FFFFFF; cursor: pointer">Klaar</button></div>
+<span style="font-size: 13px; color: #5F6470">{{barHint}}</span>
+<div style="display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px"><span style="font-size: 11px; color: #5F6470; grid-column: 1 / span 12">2025</span><span style="font-size: 11px; color: #5F6470; grid-column: 13 / span 12">2026</span></div>
+<div style="display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px"><sc-for list="{{monthBar}}" as="x" hint-placeholder-count="24"><button onClick="{{x.pick}}" aria-label="{{x.aria}}" disabled="{{x.disabled}}" style="{{x.st}}">{{x.label}}</button></sc-for></div>
+</div></sc-if>
+<div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; align-items: start"><span style="font-size: 14px; font-weight: 600; padding-top: 7px">Account</span><div role="group" aria-label="Advertentieaccount" style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{accChips}}" as="c" hint-placeholder-count="5"><button onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="{{c.st}}"><sc-if value="{{c.dot}}" hint-placeholder-val="{{ false }}"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{c.dotColor}}"></span></sc-if>{{c.label}}</button></sc-for></div></div>
+<div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; align-items: center"><label for="adsel" style="font-size: 14px; font-weight: 600">Advertentie</label><select id="adsel" value="{{adSel}}" onChange="{{pickAd}}" style="font: inherit; font-size: 14px; color: #1E2028; padding: 9px 12px; border: 1px solid #E8E3DA; border-radius: 8px; background: #FFFFFF; max-width: 460px; cursor: pointer"><sc-for list="{{adOpts}}" as="o" hint-placeholder-count="5"><option value="{{o.value}}">{{o.label}}</option></sc-for></select></div>
+</section>
+
+<div role="note" style="background: #FFFBEF; border: 1px solid #F0D9A8; border-radius: 12px; padding: 14px 18px; display: flex; gap: 12px; align-items: flex-start; font-size: 14px; color: #1E2028">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path></svg>
+<span>Ontwerp. De koppeling met het advertentieaccount bestaat nog niet; alle cijfers op dit scherm zijn voorbeeldcijfers tot het koppelen. Kosten per conversie werkt alleen met een Meta-pixel of conversiekoppeling op de website.</span>
+</div>
+
+<section aria-label="Kerncijfers advertenties" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="6">
+<div style="background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 14px; font-weight: 600; color: #5F6470">{{k.label}}</span>
+<span style="font-family: 'Source Serif 4', Georgia, serif; font-weight: 800; font-size: 28px; letter-spacing: -0.01em; line-height: 1.15; color: #5F6470">{{k.value}}</span>
+<span style="font-size: 12px; color: #5F6470">{{k.note}}</span>
+</div>
+</sc-for>
+</section>
+<p style="margin: -12px 0 0; font-size: 13px; color: #5F6470">Doorlopend: elke advertentie telt over zijn eigen looptijd, zonder vast begin of eind.</p>
+
+<section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px">
+<div style="background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 12px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px">
+<h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 18px; font-weight: 700">Organisch tegenover betaald</h2>
+<span style="font-size: 13px; color: #5F6470">Weergaven per locatie</span>
+</div>
+<div style="display: flex; gap: 16px; font-size: 13px; color: #5F6470"><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #C8283C"></span>Organisch</span><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #F4A27E"></span>Betaald</span></div>
+<sc-for list="{{split}}" as="s" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 12px; align-items: center">
+<span style="font-weight: 600">{{s.name}}</span>
+<div style="display: flex; height: 22px; border-radius: 6px; overflow: hidden; background: #F2EEE7">
+<div style="width: {{s.org}}%; background: repeating-linear-gradient(45deg, #C8283C 0 6px, #F5D5DA 6px 12px)"></div>
+<div style="width: {{s.paid}}%; background: repeating-linear-gradient(45deg, #F4A27E 0 6px, #FCE3D7 6px 12px)"></div>
+</div>
+</div>
+</sc-for>
+<p style="margin: 0; font-size: 13px; color: #5F6470">Nog geen echte verdeling: de balken staan op de helft tot de koppeling er is. Bereik is niet op te tellen: iemand kan beide hebben gezien.</p>
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 12px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px">
+<h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 18px; font-weight: 700">Wat leverde een euro op?</h2>
+<span style="font-size: 13px; color: #5F6470">Per doel van de campagne</span>
+</div>
+<sc-for list="{{goals}}" as="g" hint-placeholder-count="3">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 12px 0; border-top: 1px solid #F2EEE7">
+<span style="font-weight: 600">{{g.name}}</span>
+<span style="font-family: 'Source Serif 4', Georgia, serif; font-weight: 800; color: #5F6470">{{g.value}}</span>
+<span style="font-size: 13px; color: #5F6470">{{g.note}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 12px; display: flex; flex-direction: column">
+<div style="padding: 18px 22px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid #E8E3DA">
+<h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 18px; font-weight: 700">Campagnes</h2>
+<div style="display: flex; align-items: center; gap: 12px"><sc-if value="{{dlMsg}}" hint-placeholder-val="{{ false }}"><span role="status" style="font-size: 13px; color: #22603A; font-weight: 600">{{dlText}}</span></sc-if><button onClick="{{download}}" style="cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; padding: 10px 16px; border-radius: 8px; border: 1px solid #C8283C; background: #FFFFFF; color: #C8283C">Download (Excel)</button></div>
+</div>
+<div style="overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 1100px">
+<thead><tr style="text-align: left; color: #5F6470; font-size: 12px">
+<th style="padding: 10px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600">Campagne</th>
+<th style="padding: 10px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600">Locatie</th>
+<th style="padding: 10px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600">Doel</th>
+<th style="padding: 10px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600; text-align: right">Uitgaven</th>
+<th style="padding: 10px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600; text-align: right">Weergaven</th>
+<th style="padding: 10px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600; text-align: right">Linkklikken</th>
+<th style="padding: 10px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600; text-align: right">CTR</th>
+<th style="padding: 10px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600; text-align: right">Kosten per klik</th>
+<th style="padding: 10px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600; text-align: right">Conversies</th>
+<th style="padding: 10px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600; text-align: right">Kosten per conversie</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{camps}}" as="c" hint-placeholder-count="3">
+<tr>
+<td style="padding: 12px; border-bottom: 1px solid #F2EEE7"><div style="font-weight: 600">{{c.name}}</div><div style="font-size: 12px; color: #5F6470">{{c.when}}</div></td>
+<td style="padding: 12px; border-bottom: 1px solid #F2EEE7"><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{c.color}}"></span>{{c.loc}}</span></td>
+<td style="padding: 12px; border-bottom: 1px solid #F2EEE7">{{c.goal}}</td>
+<td style="padding: 12px; border-bottom: 1px solid #F2EEE7; text-align: right">{{c.spend}}</td>
+<td style="padding: 12px; border-bottom: 1px solid #F2EEE7; text-align: right">{{c.views}}</td>
+<td style="padding: 12px; border-bottom: 1px solid #F2EEE7; text-align: right">{{c.clicks}}</td>
+<td style="padding: 12px; border-bottom: 1px solid #F2EEE7; text-align: right">{{c.ctr}}</td>
+<td style="padding: 12px; border-bottom: 1px solid #F2EEE7; text-align: right">{{c.cpc}}</td>
+<td style="padding: 12px; border-bottom: 1px solid #F2EEE7; text-align: right">{{c.conv}}</td>
+<td style="padding: 12px; border-bottom: 1px solid #F2EEE7; text-align: right">{{c.cpa}}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<p style="margin: 0; padding: 14px 22px; font-size: 13px; color: #5F6470">Voorbeeldcijfers. Alleen weergaven, linkklikken en CTR van “Magisch Winter – collega’s (reel 17 sep)” zijn echt (Meta Business Suite). Campagnenamen beginnen met de locatie (bijv. “HG – …”), zodat het dashboard ze aan de juiste locatie koppelt.</p>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { acc: 'all', ad: 'all', dl: false, pPreset: 'run', pStart: 0, pEnd: 99999, pPending: false, pBar: false }; }
+  renderVals() {
+    const split = ['Hans & Grietje', 'Kabouterbos', 'Heksenblotevoetenpad', 'Betovering'].map((name) => ({ name, org: 50, paid: 50 }));
+    const goals = [
+      { name: 'Websitebezoek', value: '[€ …] per klik', note: 'Campagnes met doel verkeer' },
+      { name: 'Reserveringen / tickets', value: '[€ …] per conversie', note: 'Alleen met Meta-pixel of conversiekoppeling' },
+      { name: 'Bekendheid', value: '[€ …] per 1.000 weergaven', note: 'Campagnes met doel bereik' }
+    ];
+    const camps = [
+      { name: 'Magisch Winter – collega’s (reel 17 sep)', when: 'sep – okt 2026 · loopt nog', color: '#E41C2D', loc: 'Hans & Grietje', goal: 'Verkeer', spend: '€ 1.240,00', views: '185.529', clicks: '12.892', ctr: '6,9%', cpc: '€ 0,10', conv: '214', cpa: '€ 5,79' },
+      { name: 'Kerstavond – tickets', when: 'aug – okt 2026 · loopt nog', color: '#E41C2D', loc: 'Hans & Grietje', goal: 'Reserveringen', spend: '€ 860,00', views: '98.400', clicks: '4.120', ctr: '4,2%', cpc: '€ 0,21', conv: '96', cpa: '€ 8,96' },
+      { name: 'Weekendarrangement', when: 'jan – okt 2026 · loopt nog', color: '#E41C2D', loc: 'Hans & Grietje', goal: 'Reserveringen', spend: '€ 540,00', views: '61.250', clicks: '2.290', ctr: '3,7%', cpc: '€ 0,24', conv: '41', cpa: '€ 13,17' },
+      { name: 'Herfstvakantie in het bos', when: 'sep – okt 2026 · loopt nog', color: '#D99A1F', loc: 'Kabouterbos', goal: 'Verkeer', spend: '€ 620,00', views: '74.300', clicks: '3.380', ctr: '4,5%', cpc: '€ 0,18', conv: '58', cpa: '€ 10,69' },
+      { name: 'Kabouterfeest', when: 'apr – jul 2026 · afgelopen', color: '#D99A1F', loc: 'Kabouterbos', goal: 'Bekendheid', spend: '€ 410,00', views: '52.100', clicks: '1.990', ctr: '3,8%', cpc: '€ 0,21', conv: '33', cpa: '€ 12,42' },
+      { name: 'Halloweenwandeling', when: 'sep – okt 2026 · loopt nog', color: '#3F7A46', loc: 'Heksenblotevoetenpad', goal: 'Reserveringen', spend: '€ 280,00', views: '31.800', clicks: '1.240', ctr: '3,9%', cpc: '€ 0,23', conv: '19', cpa: '€ 14,74' },
+      { name: 'Lichtjesroute', when: 'mei – aug 2026 · afgelopen', color: '#3F7A46', loc: 'Heksenblotevoetenpad', goal: 'Verkeer', spend: '€ 190,00', views: '22.400', clicks: '760', ctr: '3,4%', cpc: '€ 0,25', conv: '11', cpa: '€ 17,27' },
+      { name: 'Sprookjesdiner', when: 'sep 2025 – okt 2026 · loopt nog', color: '#6B4596', loc: 'Betovering', goal: 'Reserveringen', spend: '€ 720,00', views: '63.500', clicks: '2.850', ctr: '4,5%', cpc: '€ 0,25', conv: '87', cpa: '€ 8,28' },
+      { name: 'Winterbetovering', when: 'jul – okt 2026 · loopt nog', color: '#6B4596', loc: 'Betovering', goal: 'Verkeer', spend: '€ 980,00', views: '91.200', clicks: '4.210', ctr: '4,6%', cpc: '€ 0,23', conv: '132', cpa: '€ 7,42' },
+      { name: 'Vroegboekactie', when: 'jun – sep 2026 · afgelopen', color: '#6B4596', loc: 'Betovering', goal: 'Bekendheid', spend: '€ 350,00', views: '38.900', clicks: '1.530', ctr: '3,9%', cpc: '€ 0,23', conv: '52', cpa: '€ 6,73' }
+    ];
+    // ---- periode (zelfde als Data-overzicht) ----
+    const PM = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+    const P0 = 2025 * 12, PNOW = 2026 * 12 + 10;
+    const plab = (a, b) => a === b ? `${PM[a % 12]} ${Math.floor(a / 12)}` : (Math.floor(a / 12) === Math.floor(b / 12) ? `${PM[a % 12]} – ${PM[b % 12]} ${Math.floor(b / 12)}` : `${PM[a % 12]} ${Math.floor(a / 12)} – ${PM[b % 12]} ${Math.floor(b / 12)}`);
+    const PR = [['run', 'Doorlopend', 0, 99999], ['deze', 'Deze maand', PNOW, PNOW], ['vorige', 'Vorige maand', PNOW - 1, PNOW - 1], ['kwartaal', 'Dit kwartaal', 2026 * 12 + 9, PNOW], ['jaar', 'Dit jaar', 2026 * 12, PNOW], ['eigen', 'Zelf kiezen…', null, null]];
+    const pchip = (on) => 'font: inherit; font-size: 13px; padding: 7px 13px; border-radius: 999px; cursor: pointer; ' + (on ? 'font-weight: 600; border: 1px solid #C8283C; background: #C8283C; color: #FFFFFF;' : 'border: 1px solid #E8E3DA; background: #FFFFFF; color: #1E2028;');
+    const perChips = PR.map(([id, l, a, b]) => ({ label: l, pressed: String(this.state.pPreset === id), st: pchip(this.state.pPreset === id),
+      pick: () => a === null ? this.setState({ pPreset: 'eigen', pBar: true, pPending: false, page: 0 }) : this.setState({ pPreset: id, pStart: a, pEnd: b, pBar: false, pPending: false, page: 0 }) }));
+    const pClick = (m) => { const st = this.state; if (!st.pPending) this.setState({ pStart: m, pEnd: m, pPending: true, page: 0 }); else this.setState({ pStart: Math.min(st.pStart, m), pEnd: Math.max(st.pStart, m), pPending: false, page: 0 }); };
+    const monthBar = Array.from({ length: 24 }, (_, i) => { const m = P0 + i, dis = m > PNOW, on = m >= this.state.pStart && m <= this.state.pEnd;
+      let st = 'height: 38px; padding: 0; border-radius: 6px; font: inherit; font-size: 12px; cursor: pointer; ';
+      st += dis ? 'background: #F2EEE7; border: 1px dashed #C9CBD1; color: #9A9EA6; cursor: default;' : on ? 'background: #C8283C; border: 1px solid #C8283C; color: #FFFFFF; font-weight: 700;' : 'background: #FFFFFF; border: 1px solid #E8E3DA; color: #1E2028;';
+      return { label: PM[m % 12], aria: PM[m % 12] + ' ' + Math.floor(m / 12), disabled: dis, st, pick: () => { if (!dis) pClick(m); } }; });
+    const isRun = this.state.pPreset === 'run';
+    const perLabel = isRun ? 'Hele looptijd per advertentie' : plab(this.state.pStart, this.state.pEnd);
+    const periodVals = { perChips, monthBar, perLabel, showBar: !!this.state.pBar, closeBar: () => this.setState({ pBar: false, pPending: false }),
+      barHint: this.state.pPending ? 'Klik nu de eindmaand (of dezelfde maand voor één maand).' : 'Klik een beginmaand en daarna een eindmaand.' };
+    const st = this.state;
+    const LOC = [['all', 'Alle accounts'], ['Hans & Grietje', 'Hans & Grietje'], ['Kabouterbos', 'Kabouterbos'], ['Heksenblotevoetenpad', 'Heksenblotevoetenpad'], ['Betovering', 'Betovering']];
+    const COL = { 'Hans & Grietje': '#E41C2D', 'Kabouterbos': '#D99A1F', 'Heksenblotevoetenpad': '#3F7A46', 'Betovering': '#6B4596' };
+    const base = 'font: inherit; font-size: 13px; padding: 7px 13px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; ';
+    const chip = (on) => base + (on ? 'border: 1px solid #C8283C; background: #C8283C; color: #FFFFFF; font-weight: 600;' : 'border: 1px solid #E8E3DA; background: #FFFFFF; color: #1E2028;');
+    const accChips = LOC.map(([k, l]) => ({ label: l, dot: k !== 'all', dotColor: st.acc === k ? '#FFFFFF' : COL[k], pressed: String(st.acc === k), st: chip(st.acc === k), pick: () => this.setState({ acc: k, ad: 'all', dl: false }) }));
+    const span = (w) => { const t = w.split(' · ')[0].replace(/\s/g, ' '); const m = t.match(/^(\w+)(?: (\d{4}))? – (\w+) (\d{4})$/) || t.match(/^(\w+) (\d{4})$/);
+      if (!m) return [0, 99999]; if (m.length === 3) { const x = +m[2] * 12 + PM.indexOf(m[1]); return [x, x]; } const y2 = +m[4]; return [(+(m[2] || y2)) * 12 + PM.indexOf(m[1]), y2 * 12 + PM.indexOf(m[3])]; };
+    const inPer = (c) => { const [a, b] = span(c.when); return b >= st.pStart && a <= st.pEnd; };
+    const visible = camps.filter((c) => (st.acc === 'all' || c.loc === st.acc) && inPer(c));
+    const adOpts = [{ value: 'all', label: 'Alle advertenties (' + visible.length + ')' }, ...visible.map((c) => ({ value: c.name, label: c.name + ' · ' + c.loc }))];
+    const adSel = visible.some((c) => c.name === st.ad) ? st.ad : 'all';
+    const shown = visible.filter((c) => adSel === 'all' || c.name === adSel);
+    const num = (t) => Number(String(t).replace(/[€\s.]/g, '').replace(',', '.'));
+    const tot = shown.reduce((a, c) => ({ spend: a.spend + num(c.spend), views: a.views + num(c.views), clicks: a.clicks + num(c.clicks), conv: a.conv + num(c.conv) }), { spend: 0, views: 0, clicks: 0, conv: 0 });
+    const eur = (v) => '€ ' + v.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const nl = (v) => v.toLocaleString('nl-NL');
+    const kpis = [
+      { label: 'Uitgaven', value: eur(tot.spend), note: 'Budget besteed in de gekozen periode' },
+      { label: 'Betaalde weergaven', value: nl(tot.views), note: 'Alleen uit advertenties' },
+      { label: 'Linkklikken', value: nl(tot.clicks), note: 'Naar website of reserveren' },
+      { label: 'Kosten per klik', value: tot.clicks ? eur(tot.spend / tot.clicks) : '–', note: 'Uitgaven ÷ linkklikken' },
+      { label: 'Conversies', value: nl(tot.conv), note: 'Vereist Meta-pixel' },
+      { label: 'Kosten per conversie', value: tot.conv ? eur(tot.spend / tot.conv) : '–', note: 'Uitgaven ÷ conversies' }
+    ];
+    const splitShown = split.filter((x) => st.acc === 'all' || x.name === st.acc);
+    const subtitle = (st.acc === 'all' ? 'Alle advertentieaccounts' : st.acc) + ' · ' + perLabel.toLowerCase() + ' · ' + shown.length + (shown.length === 1 ? ' advertentie' : ' advertenties') + ' · Meta-advertenties op Facebook en Instagram';
+    return { dlMsg: st.dl, dlText: 'Gedownload: ' + shown.length + ' campagnes (Excel, voorbeeld).', download: () => this.setState({ dl: true }), kpis, split: splitShown, goals, camps: shown, accChips, adOpts, adSel, pickAd: (e) => this.setState({ ad: e.target.value }), subtitle, ...periodVals };
+  }
+}
+</script>
+</body>
+</html>

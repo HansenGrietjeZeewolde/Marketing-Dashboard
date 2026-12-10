@@ -11,7 +11,7 @@ function topLists(rows, showLoc, location, state) {
     : `<p class="empty">${d7 ? `Te weinig posts met een stand na 7 dagen (${withD7}) om ook een onderkant te tonen.` : 'Te weinig posts om te vergelijken.'}</p>`;
   const opt = (r, label, disabled) => disabled
     ? `<span aria-disabled="true" title="Nog geen stand na 7 dagen beschikbaar">${label}</span>`
-    : `<a href="${href('analyse', location, { ...state, rank: r }, { r })}" ${(state.rank || 'totaal') === r ? 'aria-current="true"' : ''}>${label}</a>`;
+    : `<a href="${href('posts', location, { ...state, rank: r }, { r })}" ${(state.rank || 'totaal') === r ? 'aria-current="true"' : ''}>${label}</a>`;
   const note = d7
     ? `Gerangschikt op bereik 7 dagen na plaatsen, zodat oude en nieuwe posts eerlijk vergeleken worden. ${withD7} van de ${rows.length} posts hebben die stand${withD7 < rows.length ? '; de rest is jonger dan 7 dagen of was er nog niet toen de dagelijkse meting begon' : ''}.`
     : 'Gerangschikt op het bereik tot nu toe. Oudere posts hebben langer de tijd gehad; kies “Na 7 dagen” voor een eerlijke vergelijking.';
@@ -51,14 +51,14 @@ function typeBlock(rows, location) {
       <span></span><span class="tiny muted" style="font-weight:800">Gem. bereik per post</span><span class="tiny muted" style="font-weight:800">Gem. interacties per post</span>
       ${t.map((x) => `<span style="font-weight:700">${esc(x.plural)} <span class="muted" style="font-weight:400">· ${x.count}</span></span>
         <div style="display:flex;align-items:center;gap:8px"><div style="flex:1">${singleBar(x.avgReach / maxR, color, `gemiddeld bereik ${Math.round(x.avgReach)}`)}</div><b style="width:52px">${nl(x.avgReach)}</b></div>
-        <div style="display:flex;align-items:center;gap:8px"><div style="flex:1">${singleBar(x.avgInteractions / maxI, '#1F3A7A', `gemiddeld ${x.avgInteractions.toFixed(1)} interacties`)}</div><b style="width:40px">${nl(x.avgInteractions, 1)}</b></div>`).join('')}
+        <div style="display:flex;align-items:center;gap:8px"><div style="flex:1">${singleBar(x.avgInteractions / maxI, '#C8283C', `gemiddeld ${x.avgInteractions.toFixed(1)} interacties`)}</div><b style="width:40px">${nl(x.avgInteractions, 1)}</b></div>`).join('')}
     </div></div>`;
 }
 
 function slotBlock(rows, location) {
   const s = bySlot(rows);
   const max = Math.max(...s.map((x) => x.avgReach || 0), 1);
-  const color = location === 'alle' ? '#1F3A7A' : loc(location).color;
+  const color = location === 'alle' ? '#C8283C' : loc(location).color;
   const used = s.filter((x) => x.count);
   const note = location === 'alle' && rows.some((p) => p.location_id === 'hg')
     ? 'Let op: Hans & Grietje heeft veruit het grootste bereik en weegt daardoor zwaar mee. Kies een locatie voor het echte beste moment.'
@@ -104,7 +104,7 @@ function audienceBlock(data, sel) {
   };
   const reachSplit = fol.reachFollowers !== null && fol.reachNonFollowers !== null
     ? (() => { const t = fol.reachFollowers + fol.reachNonFollowers; const s = t ? fol.reachFollowers / t : 0;
-      return `<p class="small">Bereik bij volgers: <b>${pctTxt(s)}</b> · bij niet-volgers: <b>${pctTxt(1 - s)}</b> (Instagram, ${monthName(sel.month)})</p>${singleBar(s, '#1F3A7A', `${Math.round(s * 100)} procent van het bereik is bij volgers`)}`; })()
+      return `<p class="small">Bereik bij volgers: <b>${pctTxt(s)}</b> · bij niet-volgers: <b>${pctTxt(1 - s)}</b> (Instagram, ${monthName(sel.month)})</p>${singleBar(s, '#C8283C', `${Math.round(s * 100)} procent van het bereik is bij volgers`)}`; })()
     : '<p class="small muted">Bereik bij volgers en niet-volgers: voor deze maand levert Meta dit (nog) niet.</p>';
   const GENDER = { F: 'Vrouw', M: 'Man', U: 'Onbekend' };
   const city = (v) => String(v).replace(/, .*$/, '').replace('The Hague', 'Den Haag');
@@ -170,7 +170,7 @@ export function renderAnalyse(ctx) {
   const title = l
     ? `<div class="head"><div class="loc-title"><span class="dot" style="width:18px;height:18px;background:${l.color}" aria-hidden="true"></span>
         <div><h2 class="h-loc">${esc(l.name)}</h2><p class="small muted">${state.platform === 'samen' ? 'Facebook en Instagram' : PLATFORM_LABEL[state.platform]} · ${monthName(state.month)} · ${cur.length} posts</p></div></div>
-        <a class="linkbtn" href="${href('overzicht', location, state)}">← Overzicht ${esc(l.short)}</a></div>`
+        <a class="linkbtn" href="${href('data', location, state)}">← Data-overzicht ${esc(l.short)}</a></div>`
     : `<p class="small muted">Alle locaties · ${state.platform === 'samen' ? 'Facebook en Instagram' : PLATFORM_LABEL[state.platform]} · ${monthName(state.month)} · ${cur.length} posts</p>`;
 
   if (!cur.length) return `${title}${emptyMonth({ month: state.month, platform: state.platform, anyData: data.posts.length > 0 })}${eventsBlock(data, sel, profile)}`;

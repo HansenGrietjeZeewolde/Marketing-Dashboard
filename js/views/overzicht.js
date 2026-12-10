@@ -64,7 +64,7 @@ function locationCards(data, state) {
       <div><p class="l">${hero ? 'Engagement rate' : 'Eng. rate'}</p><p class="v">${pctTxt(t.er, 2)}</p></div></div>`;
     const bar = `<div><div class="small muted" style="display:flex;justify-content:space-between"><span>Aandeel in bereik</span><b style="color:var(--ink)">${Math.round(s * 100)}%</b></div>
       ${singleBar(s, l.color, `${Math.round(s * 100)} procent van het totale bereik`)}</div>`;
-    const link = `<a class="${hero ? 'pill' : 'linkbtn'}" href="${href('overzicht', l.id, state)}" ${hero ? 'style="border-color:var(--navy);color:var(--navy)"' : ''}>Bekijk ${esc(l.short)} →</a>`;
+    const link = `<a class="${hero ? 'pill' : 'linkbtn'}" href="${href('data', l.id, state)}" ${hero ? 'style="border-color:var(--navy);color:var(--navy)"' : ''}>Bekijk ${esc(l.short)} →</a>`;
     if (hero) {
       // Bovenste rij: naam, aandeel en vergelijking; daaronder de cijfers over de volle breedte.
       return `<article class="card loc-hero">
@@ -153,10 +153,10 @@ export function renderOverzicht(ctx) {
     <div class="head">
       <div class="loc-title"><span class="dot" style="width:18px;height:18px;background:${l.color}" aria-hidden="true"></span>
         <div><h2 class="h-loc">${esc(l.name)}</h2><p class="small muted">${[l.sub, state.platform === 'samen' ? 'Facebook en Instagram' : PLATFORM_LABEL[state.platform], monthName(state.month), `${cur.length} posts`].filter(Boolean).map(esc).join(' · ')}</p></div></div>
-      <a class="linkbtn" href="${href('overzicht', 'alle', state)}">← Alle locaties</a>
+      <a class="linkbtn" href="${href('data', 'alle', state)}">← Alle locaties</a>
     </div>
     ${kpiCards({ k, cmp, fol, folPrev, all, location, state })}
     <div class="row">${weekly(cur, state, l.color)}${bestPost(cur, location)}</div>
     ${aiBlock({ title: 'Wat viel op', bullets, generated: !!summary, canGenerate: profile.role !== 'management', copyId: 'ai-list' })}
-    ${profile.role !== 'management' ? `<div><a class="btn primary" href="${href('analyse', location, state)}">Naar de analyse →</a></div>` : ''}`;
+    ${profile.role !== 'management' ? `<div><a class="btn primary" href="${href('posts', location, state)}">Naar de posts →</a></div>` : ''}`;
 }

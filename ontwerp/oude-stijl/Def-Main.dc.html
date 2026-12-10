@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Data-overzicht</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F2EFEA}
+a{color:#C8283C}a:hover{color:#A61F31}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F2EFEA; color: #1E2028; font-family: Inter, system-ui, sans-serif; font-size: 15px">
+
+<header style="background: #FFFFFF; border-bottom: 1px solid #E8E3DA">
+<div style="max-width: 1360px; margin: 0 auto; padding: 0 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; min-height: 72px">
+<div style="display: flex; align-items: center; gap: 12px">
+<img src="/_blob/6a9aae801e106aba87353b67553d76ce" alt="Hans &amp; Grietje" style="height: 44px; width: auto; display: block">
+<span style="font-family: 'Source Serif 4', Georgia, serif; font-weight: 700; font-size: 16px; color: #5F6470">Marketingdashboard</span>
+</div>
+<nav aria-label="Schermen" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
+<a href="Def-Main.dc.html" aria-current="page" style="padding: 10px 14px; border-radius: 8px; background: #F2EEE7; color: #C8283C; font-weight: 600; text-decoration: none">Data-overzicht</a>
+<a href="Def-Posts.dc.html" style="padding: 10px 14px; border-radius: 8px; color: #5F6470; font-weight: 500; text-decoration: none">Posts</a>
+<a href="Def-Ads.dc.html" style="padding: 10px 14px; border-radius: 8px; color: #5F6470; font-weight: 500; text-decoration: none">Advertenties</a>
+<a href="Def-Beheer.dc.html" style="padding: 10px 14px; border-radius: 8px; color: #5F6470; font-weight: 500; text-decoration: none">Beheer</a>
+</nav>
+<span style="color: #5F6470; font-size: 14px">Laatst bijgewerkt 25 nov, 03:30</span>
+</div>
+</header>
+
+<main style="max-width: 1360px; margin: 0 auto; padding: 28px 32px 80px; display: flex; flex-direction: column; gap: 24px">
+
+<h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 26px; font-weight: 800; letter-spacing: -0.01em">Data-overzicht</h1>
+
+<section aria-label="Filters" style="background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 12px; padding: 14px 18px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px; align-items: center"><span style="font-size: 14px; font-weight: 600">Periode</span><div role="group" aria-label="Periode" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><sc-for list="{{perChips}}" as="c" hint-placeholder-count="5"><button onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="{{c.st}}">{{c.label}}</button></sc-for><span style="display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-size: 14px; font-weight: 600"><span style="width: 10px; height: 10px; border-radius: 3px; background: #C8283C"></span>{{mainLabel}}</span><sc-if value="{{cmpOn}}" hint-placeholder-val="{{ true }}"><span style="font-size: 13px; color: #5F6470">vergeleken met {{cmpLabel}}</span></sc-if></div></div>
+<sc-if value="{{showBar}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; background: #F7F4EE; border: 1px solid #E8E3DA; border-radius: 10px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 14px; font-weight: 600">Zelf een periode kiezen</span><button onClick="{{closeBar}}" style="font: inherit; font-size: 14px; font-weight: 600; padding: 7px 14px; border-radius: 8px; border: 0; background: #C8283C; color: #FFFFFF; cursor: pointer">Klaar</button></div>
+<span style="font-size: 13px; color: #5F6470">{{barHint}}</span>
+<div style="display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px"><span style="font-size: 11px; color: #5F6470; grid-column: 1 / span 12">2025</span><span style="font-size: 11px; color: #5F6470; grid-column: 13 / span 12">2026</span></div>
+<div style="display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px"><sc-for list="{{monthBar}}" as="x" hint-placeholder-count="24"><button onClick="{{x.pick}}" aria-label="{{x.aria}}" disabled="{{x.disabled}}" style="{{x.st}}">{{x.label}}</button></sc-for></div>
+<div style="display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px; align-items: center"><span style="font-size: 14px; font-weight: 600">Vergelijken met</span><div role="group" aria-label="Vergelijken met" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><sc-for list="{{cmpChips}}" as="c" hint-placeholder-count="3"><button onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="{{c.st}}">{{c.label}}</button></sc-for><sc-if value="{{cmpOn}}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-size: 14px; font-weight: 600"><span style="width: 10px; height: 10px; border-radius: 3px; background: #F4A27E"></span>{{cmpLabel}}</span></sc-if></div></div>
+</div></sc-if>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px">
+
+<div role="group" aria-label="Platform" style="display: flex; background: #F2EEE7; border-radius: 10px; padding: 3px"><sc-for list="{{platBtns}}" as="x" hint-placeholder-count="3"><button onClick="{{x.pick}}" aria-pressed="{{x.pressed}}" style="{{x.st}}">{{x.label}}</button></sc-for></div>
+<div role="group" aria-label="Organisch en advertenties" style="display: flex; background: #F2EEE7; border-radius: 10px; padding: 3px"><sc-for list="{{srcBtns}}" as="x" hint-placeholder-count="3"><button onClick="{{x.pick}}" aria-pressed="{{x.pressed}}" style="{{x.st}}">{{x.label}}</button></sc-for></div>
+<span style="margin-left: auto"></span><sc-if value="{{dlMsg}}" hint-placeholder-val="{{ false }}"><span role="status" style="font-size: 13px; color: #22603A; font-weight: 600">{{dlText}}</span></sc-if><button onClick="{{download}}" style="cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; padding: 10px 16px; border-radius: 10px; border: 1px solid #E8E3DA; background: #FFFFFF; color: #C8283C; display: inline-flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"></path><path d="M7 10l5 5 5-5"></path><path d="M5 20h14"></path></svg>Download</button>
+</div>
+
+
+
+<div role="group" aria-label="Locatie" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{locChips}}" as="c" hint-placeholder-count="5"><button onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="{{c.st}}"><sc-if value="{{c.dot}}" hint-placeholder-val="{{ true }}"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{c.dotColor}}"></span></sc-if>{{c.label}}</button></sc-for>
+</div>
+</section>
+<sc-if value="{{srcNote}}" hint-placeholder-val="{{ false }}"><div role="note" style="background: #FFFBEF; border: 1px solid #F0D9A8; border-radius: 12px; padding: 12px 16px; font-size: 14px; color: #1E2028">{{srcNoteText}}</div></sc-if>
+
+<section aria-label="Kerncijfers" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="5">
+<div style="background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 600; color: #5F6470">{{k.label}}</span>
+<span style="font-family: 'Source Serif 4', Georgia, serif; font-weight: 800; font-size: 32px; letter-spacing: -0.01em; line-height: 1.1">{{k.value}}</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; border-top: 1px solid #F2EEE7; padding-top: 8px">
+<span style="font-size: 13px; color: #5F6470; display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 2px; background: #F4A27E"></span>sep 2026: {{k.prev}}</span>
+<span style="font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: {{k.dBg}}; color: {{k.dFg}}">{{k.delta}}</span>
+</div>
+<span style="font-size: 12px; color: #5F6470">{{k.note}}</span>
+</div>
+</sc-for>
+</section>
+
+<section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px">
+<div style="background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 12px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px">
+<h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 18px; font-weight: 700">Bereik per maand</h2>
+<div style="display: flex; gap: 14px; font-size: 13px; color: #5F6470"><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #C8283C"></span>{{mainLabel}}</span><sc-if value="{{cmpOn}}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #F4A27E"></span>{{cmpLabel}}</span></sc-if></div>
+</div>
+<div role="img" aria-label="Bereik per maand van januari 2025 tot en met oktober 2026" style="display: grid; grid-template-columns: repeat(22, minmax(0, 1fr)); gap: 4px; align-items: end; height: 200px; border-bottom: 1px solid #E8E3DA">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="22">
+<div title="{{b.title}}" style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 3px">
+<span style="font-size: 10px; color: #5F6470">{{b.label}}</span>
+<div style="width: 100%; height: {{b.h}}px; background: {{b.color}}; border-radius: 3px 3px 0 0"></div>
+</div>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(22, minmax(0, 1fr)); gap: 4px">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="22"><span style="font-size: 11px; color: #5F6470; text-align: center">{{b.name}}</span></sc-for>
+</div>
+<div style="display: flex; justify-content: space-between; font-size: 12px; color: #5F6470"><span>2025</span><span>2026</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; background: #F7F4EE; border-radius: 10px; padding: 12px 14px">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #5F6470">Bereik {{mainLabel}}</span><span style="font-family: 'Source Serif 4', Georgia, serif; font-weight: 800; font-size: 20px">{{sumMain}}</span><span style="font-size: 12px; color: #5F6470">{{avgMain}} per maand</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #5F6470">Bereik {{cmpLabel}}</span><span style="font-family: 'Source Serif 4', Georgia, serif; font-weight: 800; font-size: 20px">{{sumCmp}}</span><span style="font-size: 12px; color: #5F6470">{{avgCmp}} per maand</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #5F6470">Verschil per maand</span><span style="font-family: 'Source Serif 4', Georgia, serif; font-weight: 800; font-size: 20px; color: {{diffColor}}">{{diff}}</span><span style="font-size: 12px; color: #5F6470">Gemiddelden, dus ook bij verschillende lengtes</span></div>
+</div>
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 12px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px">
+<h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 18px; font-weight: 700">Verloop volgers</h2>
+<span style="font-size: 13px; color: #5F6470">Facebook en Instagram, 4 locaties · eind van de maand</span>
+</div>
+<div style="display: flex; gap: 14px; font-size: 13px; color: #5F6470"><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 3px; border-radius: 2px; background: #F4A27E"></span>2025</span><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 3px; border-radius: 2px; background: #C8283C"></span>2026</span></div>
+<svg role="img" aria-label="Volgers per maand in 2025 en 2026" viewBox="0 0 610 236" style="width: 100%; height: auto">
+<line x1="30" y1="200.0" x2="600" y2="200.0" stroke="#EEEAE2"></line><text x="24" y="204.0" text-anchor="end" font-size="11" fill="#5F6470">90k</text><line x1="30" y1="143.8" x2="600" y2="143.8" stroke="#EEEAE2"></line><text x="24" y="147.8" text-anchor="end" font-size="11" fill="#5F6470">95k</text><line x1="30" y1="87.5" x2="600" y2="87.5" stroke="#EEEAE2"></line><text x="24" y="91.5" text-anchor="end" font-size="11" fill="#5F6470">100k</text><line x1="30" y1="31.2" x2="600" y2="31.2" stroke="#EEEAE2"></line><text x="24" y="35.2" text-anchor="end" font-size="11" fill="#5F6470">105k</text>
+<polyline points="40,187.9 90,180.8 140,173.6 190,166.3 240,158.5 290,151.8 340,145.1 390,138.5 440,132.2 490,125.4 540,118.3 590,107.1" fill="none" stroke="#F4A27E" stroke-width="2.5" stroke-linejoin="round"></polyline>
+<circle cx="40" cy="187.9" r="3" fill="#F4A27E"></circle><circle cx="90" cy="180.8" r="3" fill="#F4A27E"></circle><circle cx="140" cy="173.6" r="3" fill="#F4A27E"></circle><circle cx="190" cy="166.3" r="3" fill="#F4A27E"></circle><circle cx="240" cy="158.5" r="3" fill="#F4A27E"></circle><circle cx="290" cy="151.8" r="3" fill="#F4A27E"></circle><circle cx="340" cy="145.1" r="3" fill="#F4A27E"></circle><circle cx="390" cy="138.5" r="3" fill="#F4A27E"></circle><circle cx="440" cy="132.2" r="3" fill="#F4A27E"></circle><circle cx="490" cy="125.4" r="3" fill="#F4A27E"></circle><circle cx="540" cy="118.3" r="3" fill="#F4A27E"></circle><circle cx="590" cy="107.1" r="3" fill="#F4A27E"></circle>
+<circle cx="590" cy="107.1" r="5" fill="#F4A27E"></circle>
+<polyline points="40,99.3 90,85.5 140,77.6 190,71.7 240,66.7 290,62.7 340,59.8 390,56.0 440,52.1 490,36.8" fill="none" stroke="#C8283C" stroke-width="2.5" stroke-linejoin="round"></polyline>
+<circle cx="40" cy="99.3" r="3" fill="#C8283C"></circle><circle cx="90" cy="85.5" r="3" fill="#C8283C"></circle><circle cx="140" cy="77.6" r="3" fill="#C8283C"></circle><circle cx="190" cy="71.7" r="3" fill="#C8283C"></circle><circle cx="240" cy="66.7" r="3" fill="#C8283C"></circle><circle cx="290" cy="62.7" r="3" fill="#C8283C"></circle><circle cx="340" cy="59.8" r="3" fill="#C8283C"></circle><circle cx="390" cy="56.0" r="3" fill="#C8283C"></circle><circle cx="440" cy="52.1" r="3" fill="#C8283C"></circle><circle cx="490" cy="36.8" r="3" fill="#C8283C"></circle>
+<circle cx="490" cy="36.8" r="5" fill="#C8283C"></circle>
+<text x="40" y="226" text-anchor="middle" font-size="11" fill="#5F6470">jan</text><text x="90" y="226" text-anchor="middle" font-size="11" fill="#5F6470">feb</text><text x="140" y="226" text-anchor="middle" font-size="11" fill="#5F6470">mrt</text><text x="190" y="226" text-anchor="middle" font-size="11" fill="#5F6470">apr</text><text x="240" y="226" text-anchor="middle" font-size="11" fill="#5F6470">mei</text><text x="290" y="226" text-anchor="middle" font-size="11" fill="#5F6470">jun</text><text x="340" y="226" text-anchor="middle" font-size="11" fill="#5F6470">jul</text><text x="390" y="226" text-anchor="middle" font-size="11" fill="#5F6470">aug</text><text x="440" y="226" text-anchor="middle" font-size="11" fill="#5F6470">sep</text><text x="490" y="226" text-anchor="middle" font-size="11" fill="#5F6470">okt</text><text x="540" y="226" text-anchor="middle" font-size="11" fill="#5F6470">nov</text><text x="590" y="226" text-anchor="middle" font-size="11" fill="#5F6470">dec</text>
+</svg>
+<p style="margin: 0; font-size: 13px; color: #5F6470">Okt 2026 tegenover okt 2025: +7.876 volgers (+8,2%). Dit overzicht toont altijd 2025 en 2026 en volgt platform en locaties, niet de periode.</p>
+<div style="border: 1px solid #E8E3DA; border-radius: 10px; max-height: 300px; overflow-y: auto">
+<table style="width: 100%; border-collapse: collapse; font-size: 13px">
+<thead><tr style="color: #5F6470; font-size: 12px; background: #F7F4EE"><th style="padding: 8px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600; text-align: left">Maand</th><th style="padding: 8px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600; text-align: right">2025</th><th style="padding: 8px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600; text-align: right">2026</th><th style="padding: 8px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600; text-align: right">Verschil</th><th style="padding: 8px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600; text-align: right">Groei %</th></tr></thead>
+<tbody>
+<tr><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; font-weight: 600">jan</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right">91.074</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; font-weight: 600">98.952</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; color: #5F6470">+7.878</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; color: #5F6470">+8,7%</td></tr>
+<tr><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; font-weight: 600">feb</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right">91.706</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; font-weight: 600">100.176</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; color: #5F6470">+8.470</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; color: #5F6470">+9,2%</td></tr>
+<tr><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; font-weight: 600">mrt</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right">92.350</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; font-weight: 600">100.881</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; color: #5F6470">+8.531</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; color: #5F6470">+9,2%</td></tr>
+<tr><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; font-weight: 600">apr</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right">92.999</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; font-weight: 600">101.403</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; color: #5F6470">+8.404</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; color: #5F6470">+9,0%</td></tr>
+<tr><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; font-weight: 600">mei</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right">93.690</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; font-weight: 600">101.849</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; color: #5F6470">+8.159</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; color: #5F6470">+8,7%</td></tr>
+<tr><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; font-weight: 600">jun</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right">94.284</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; font-weight: 600">102.203</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; color: #5F6470">+7.919</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; color: #5F6470">+8,4%</td></tr>
+<tr><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; font-weight: 600">jul</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right">94.884</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; font-weight: 600">102.466</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; color: #5F6470">+7.582</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; color: #5F6470">+8,0%</td></tr>
+<tr><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; font-weight: 600">aug</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right">95.470</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; font-weight: 600">102.800</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; color: #5F6470">+7.330</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; color: #5F6470">+7,7%</td></tr>
+<tr><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; font-weight: 600">sep</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right">96.031</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; font-weight: 600">103.151</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; color: #5F6470">+7.120</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; color: #5F6470">+7,4%</td></tr>
+<tr><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; font-weight: 600">okt</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right">96.633</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; font-weight: 600">104.509</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; color: #5F6470">+7.876</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; color: #5F6470">+8,2%</td></tr>
+<tr><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; font-weight: 600">nov</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right">97.264</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; font-weight: 600">–</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; color: #5F6470">–</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; color: #5F6470">–</td></tr>
+<tr><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; font-weight: 600">dec</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right">98.259</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; font-weight: 600">–</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; color: #5F6470">–</td><td style="padding: 8px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; color: #5F6470">–</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 12px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px">
+<h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 18px; font-weight: 700">Per locatie</h2>
+<span style="font-size: 13px; color: #5F6470">okt 2026 vergeleken met sep 2026</span>
+</div>
+<div style="overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 860px">
+<thead><tr style="text-align: left; color: #5F6470; font-size: 12px">
+<th style="padding: 10px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600">Locatie</th>
+<th style="padding: 10px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600; text-align: right">Volgers</th>
+<th style="padding: 10px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600; text-align: right">Posts</th>
+<th style="padding: 10px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600; text-align: right">Weergaven</th>
+<th style="padding: 10px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600; text-align: right">Bereik okt</th>
+<th style="padding: 10px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600; text-align: right">Bereik sep</th>
+<th style="padding: 10px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600; text-align: right">Verschil</th>
+<th style="padding: 10px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600; text-align: right">Interacties</th>
+<th style="padding: 10px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600; text-align: right">Eng. rate</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{locsShown}}" as="l" hint-placeholder-count="4">
+<tr>
+<td style="padding: 12px; border-bottom: 1px solid #F2EEE7; font-weight: 600"><span style="display: inline-flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 50%; background: {{l.color}}"></span>{{l.name}}</span></td>
+<td style="padding: 12px; border-bottom: 1px solid #F2EEE7; text-align: right">{{l.fol}}</td>
+<td style="padding: 12px; border-bottom: 1px solid #F2EEE7; text-align: right">{{l.posts}}</td>
+<td style="padding: 12px; border-bottom: 1px solid #F2EEE7; text-align: right">{{l.views}}</td>
+<td style="padding: 12px; border-bottom: 1px solid #F2EEE7; text-align: right; font-weight: 600">{{l.reach}}</td>
+<td style="padding: 12px; border-bottom: 1px solid #F2EEE7; text-align: right; color: #5F6470">{{l.prev}}</td>
+<td style="padding: 12px; border-bottom: 1px solid #F2EEE7; text-align: right"><span style="font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: {{l.dBg}}; color: {{l.dFg}}">{{l.delta}}</span></td>
+<td style="padding: 12px; border-bottom: 1px solid #F2EEE7; text-align: right">{{l.inter}}</td>
+<td style="padding: 12px; border-bottom: 1px solid #F2EEE7; text-align: right">{{l.er}}</td>
+</tr>
+</sc-for>
+<sc-if value="{{showTotal}}" hint-placeholder-val="{{ true }}"><tr style="font-weight: 700">
+<td style="padding: 12px">Totaal</td>
+<td style="padding: 12px; text-align: right">71.538</td>
+<td style="padding: 12px; text-align: right">61</td>
+<td style="padding: 12px; text-align: right">263.943</td>
+<td style="padding: 12px; text-align: right">195.118</td>
+<td style="padding: 12px; text-align: right; color: #5F6470">191.957</td>
+<td style="padding: 12px; text-align: right"><span style="font-size: 13px; padding: 2px 8px; border-radius: 999px; background: #E7F3EA; color: #22603A">+1,6%</span></td>
+<td style="padding: 12px; text-align: right">2.964</td>
+<td style="padding: 12px; text-align: right">1,52%</td>
+</tr></sc-if>
+</tbody>
+</table>
+</div>
+</section>
+
+<section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; align-items: start">
+<div style="background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 12px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px">
+<h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 18px; font-weight: 700">Beste momenten om te posten</h2>
+<span style="font-size: 13px; color: #5F6470">Hans &amp; Grietje · afgelopen 12 maanden</span>
+</div>
+<div style="display: grid; grid-template-columns: 44px repeat(3, minmax(0, 1fr)); gap: 6px; font-size: 13px">
+<span></span><span style="color: #5F6470; font-weight: 600; text-align: center">Ochtend</span><span style="color: #5F6470; font-weight: 600; text-align: center">Middag</span><span style="color: #5F6470; font-weight: 600; text-align: center">Avond</span>
+<sc-for list="{{heat}}" as="c" hint-placeholder-count="28">
+<div style="{{c.style}}">{{c.text}}</div>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 13px; color: #5F6470">Gemiddeld bereik per post. Vakjes met een stippelrand: minder dan 5 posts, nog niet betrouwbaar.</p>
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 12px; padding: 20px 22px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px">
+<h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 18px; font-weight: 700">Wat werkt per soort post</h2>
+<span style="font-size: 13px; color: #5F6470">okt 2026 · gem. bereik per post</span>
+</div>
+<sc-for list="{{types}}" as="t" hint-placeholder-count="3">
+<div style="display: grid; grid-template-columns: 140px minmax(0, 1fr) 70px; align-items: center; gap: 12px">
+<span style="font-weight: 600">{{t.name}} <span style="color: #5F6470; font-weight: 400">· {{t.n}}</span></span>
+<div style="height: 12px; background: #F2EEE7; border-radius: 6px"><div style="height: 12px; width: {{t.w}}%; background: #C8283C; border-radius: 6px"></div></div>
+<span style="text-align: right; font-weight: 600">{{t.r}}</span>
+</div>
+</sc-for>
+<div style="border-top: 1px solid #F2EEE7; padding-top: 14px; display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; font-weight: 700">Wat viel op</h3>
+<ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.5">
+<li>Reels haalden bijna 2× zoveel bereik als foto's (3.528 tegen 1.830).</li>
+<li>Betovering haalde bijna 3× zoveel bereik als in september, vooral door één reel van 20 oktober (8.575).</li>
+<li>Heksenblotevoetenpad postte minder (6 posts) en zakte 67% in bereik: einde seizoen.</li>
+</ul>
+</div>
+</div>
+</section>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2300}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const okt26 = 2026 * 12 + 9;
+    this.state = { barOpen: false, open: false, picking: 'main', pending: false, start: okt26, end: okt26, cmpOn: true, cStart: okt26 - 1, cEnd: okt26 - 1, preset: 'vorige', cPreset: 'vorige', loc: 'all', plat: 'both', dl: false, src: 'all' };
+  }
+  renderVals() {
+    const s = this.state;
+    const MON = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+    const first = 2025 * 12, last = 2026 * 12 + 10;
+    const label = (a, b) => a === b ? `${MON[a % 12]} ${Math.floor(a / 12)}` : (Math.floor(a / 12) === Math.floor(b / 12) ? `${MON[a % 12]} – ${MON[b % 12]} ${Math.floor(b / 12)}` : `${MON[a % 12]} ${Math.floor(a / 12)} – ${MON[b % 12]} ${Math.floor(b / 12)}`);
+    const setMain = (a, b, preset) => {
+      const len = b - a + 1;
+      const next = { start: a, end: b, preset, pending: false };
+      if (this.state.cPreset === 'vorige') { next.cStart = a - len; next.cEnd = a - 1; }
+      if (this.state.cPreset === 'jaar') { next.cStart = a - 12; next.cEnd = b - 12; }
+      this.setState(next);
+    };
+    const nov26 = 2026 * 12 + 10, okt26 = nov26 - 1;
+    const pr = [
+      ['deze', 'Deze maand', nov26, nov26], ['vorige', 'Vorige maand', okt26, okt26],
+      ['kwartaal', 'Dit kwartaal', 2026 * 12 + 9, nov26], ['jaar', 'Dit jaar', 2026 * 12, nov26], ['eigen', 'Zelf kiezen…', null, null]
+    ];
+    const pc = (on, cmp) => 'font: inherit; font-size: 13px; padding: 7px 13px; border-radius: 999px; cursor: pointer; ' + (on ? (cmp ? 'font-weight: 600; border: 1px solid #F4A27E; background: #FCE3D7; color: #1E2028;' : 'font-weight: 600; border: 1px solid #C8283C; background: #C8283C; color: #FFFFFF;') : 'border: 1px solid #E8E3DA; background: #FFFFFF; color: #1E2028;');
+    const perChips = pr.map(([id, l, a, b]) => ({ label: l, pressed: String(s.preset === id), st: pc(s.preset === id), pick: () => a === null ? this.setState({ preset: 'eigen', picking: 'main', pending: false, barOpen: true }) : (setMain(a, b, id), this.setState({ barOpen: false })) }));
+    const len = s.end - s.start + 1;
+    const cmpChips = [['vorige', 'Periode ervoor'], ['jaar', 'Zelfde periode vorig jaar'], ['geen', 'Niet vergelijken']].map(([id, l]) => ({ label: l, pressed: String(s.cmpOn && s.cPreset === id || (!s.cmpOn && id === 'geen')), st: pc(s.cmpOn ? s.cPreset === id : id === 'geen', true),
+      pick: () => id === 'geen' ? this.setState({ cmpOn: false, cPreset: 'geen' }) : this.setState(id === 'vorige' ? { cmpOn: true, cPreset: id, cStart: s.start - len, cEnd: s.start - 1 } : { cmpOn: true, cPreset: id, cStart: s.start - 12, cEnd: s.end - 12 }) }));
+    const clickMonth = (m) => {
+      const st = this.state;
+      if (st.picking === 'main') {
+        if (!st.pending) this.setState({ start: m, end: m, pending: true, preset: 'eigen' });
+        else setMain(Math.min(st.start, m), Math.max(st.start, m), 'eigen');
+      } else {
+        if (!st.pending) this.setState({ cStart: m, cEnd: m, pending: true, cPreset: 'eigen' });
+        else this.setState({ cStart: Math.min(st.cStart, m), cEnd: Math.max(st.cStart, m), pending: false });
+      }
+    };
+    const inMain = (m) => m >= s.start && m <= s.end;
+    const inCmp = (m) => s.cmpOn && m >= s.cStart && m <= s.cEnd;
+    const base = 'font: inherit; font-size: 14px; padding: 9px 0; border-radius: 8px; cursor: pointer; ';
+    const years = [2025, 2026].map((y) => ({ year: y, months: MON.map((n, i) => {
+      const m = y * 12 + i, dis = m > nov26;
+      let st = base + 'border: 1px solid #E8E3DA; background: #FFFFFF; color: #1E2028;';
+      if (inCmp(m)) st = base + 'border: 1px solid #F4A27E; background: #FCE9DA; color: #7A3A0B; font-weight: 600;';
+      if (inMain(m)) st = base + 'border: 1px solid #C8283C; background: #C8283C; color: #FFFFFF; font-weight: 600;';
+      if (dis) st = base + 'border: 1px solid #F2EEE7; background: #F7F4EE; color: #A3A7AF; cursor: default;';
+      return { name: n, disabled: dis, style: st, pick: () => { if (!dis) clickMonth(m); } };
+    }) }));
+    const monthBar = Array.from({ length: 24 }, (_, i) => { const m = first + i, dis = m > nov26;
+      let st = 'height: 38px; padding: 0; border-radius: 6px; font: inherit; font-size: 12px; cursor: pointer; ';
+      if (dis) st += 'background: #F2EEE7; border: 1px dashed #C9CBD1; color: #9A9EA6; cursor: default;';
+      else if (inMain(m)) st += 'background: #C8283C; border: 1px solid #C8283C; color: #FFFFFF; font-weight: 700;';
+      else if (inCmp(m)) st += 'background: #F4A27E; border: 1px solid #F4A27E; color: #1E2028; font-weight: 700;';
+      else st += 'background: #FFFFFF; border: 1px solid #E8E3DA; color: #1E2028;';
+      return { label: MON[m % 12], aria: MON[m % 12] + ' ' + Math.floor(m / 12), disabled: dis, st, pick: () => { if (!dis) clickMonth(m); } }; });
+    const reach = [179223,94401,94847,184713,341099,293476,522185,253601,162861,403056,636374,463466,350954,534698,275857,242814,400536,134604,139181,230127,191957,195118];
+    const max = 636374;
+    const bars = reach.map((r, i) => {
+      const m = first + i;
+      const color = inMain(m) ? '#C8283C' : inCmp(m) ? '#F4A27E' : '#C9CBD1';
+      return { h: Math.max(3, Math.round(r / max * 160)), color, name: MON[m % 12].slice(0, 1), label: (inMain(m) || inCmp(m)) ? Math.round(r / 1000) + 'k' : '', title: `${MON[m % 12]} ${Math.floor(m / 12)}: ${r.toLocaleString('nl-NL')}` };
+    });
+    const sumRange = (a, b) => { let t = 0, n = 0; for (let m = a; m <= b; m++) { const i = m - first; if (i >= 0 && i < reach.length) { t += reach[i]; n++; } } return { t, n }; };
+    const A = sumRange(s.start, s.end), B = sumRange(s.cStart, s.cEnd);
+    const nl = (x) => Math.round(x).toLocaleString('nl-NL');
+    const avgA = A.n ? A.t / A.n : 0, avgB = B.n ? B.t / B.n : 0;
+    const d = avgB ? (avgA - avgB) / avgB : 0;
+    const fol = [67951,68512,68865,69585,69944,70175,70354,70469,70523,70625,70739,71538];
+    const y = (v) => Math.round(200 - (v - 68000) / 4000 * 180);
+    const up = { dBg: '#E7F3EA', dFg: '#22603A' }, down = { dBg: '#FBE7E5', dFg: '#9B2C24' };
+    const kpis = [
+      { label: 'Volgers', value: '71.538', prev: '70.739', delta: '+799', ...up, note: 'Facebook; Instagram volgt' },
+      { label: 'Weergaven', value: '263.943', prev: '263.591', delta: '+0,1%', ...up, note: '61 posts' },
+      { label: 'Bereik', value: '195.118', prev: '191.957', delta: '+1,6%', ...up, note: 'Opgeteld per post' },
+      { label: 'Interacties', value: '2.964', prev: '2.277', delta: '+30,2%', ...up, note: 'Likes, reacties, gedeeld, opgeslagen' },
+      { label: 'Engagement rate', value: '1,52%', prev: '1,19%', delta: '+0,33 pt', ...up, note: 'Interacties ÷ bereik' }
+    ];
+    const locs = [
+      { name: 'Hans & Grietje', color: '#E41C2D', fol: '60.503', posts: 23, views: '207.510', reach: '158.421', prev: '163.607', delta: '−3,2%', ...down, inter: '2.164', er: '1,37%' },
+      { name: 'Kabouterbos', color: '#D99A1F', fol: '9.694', posts: 16, views: '32.502', reach: '20.033', prev: '15.512', delta: '+29,1%', ...up, inter: '425', er: '2,12%' },
+      { name: 'Betovering', color: '#6B4596', fol: '898', posts: 16, views: '19.950', reach: '14.205', prev: '5.362', delta: '+164,9%', ...up, inter: '337', er: '2,37%' },
+      { name: 'Heksenblotevoetenpad', color: '#3F7A46', fol: '443', posts: 6, views: '3.981', reach: '2.459', prev: '7.476', delta: '−67,1%', ...down, inter: '38', er: '1,55%' }
+    ];
+    const days = ['Ma','Di','Wo','Do','Vr','Za','Zo'];
+    const H = { 1:{o:[9972,5],m:[10632,8],a:[15005,38]}, 2:{o:[7156,10],m:null,a:[6540,20]}, 3:{o:[5407,4],m:[6200,4],a:[9406,77]}, 4:{o:[7443,4],m:[6018,8],a:[15964,10]}, 5:{o:[8879,8],m:[13986,1],a:[17243,40]}, 6:{o:[3941,4],m:null,a:[7712,53]}, 7:{o:[25399,2],m:[5714,4],a:[15291,15]} };
+    const cell = 'height: 40px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 600; ';
+    const heat = [];
+    days.forEach((dd, i) => {
+      heat.push({ text: dd, style: 'display: flex; align-items: center; color: #5F6470; font-weight: 600' });
+      ['o','m','a'].forEach((k) => {
+        const v = H[i + 1][k];
+        if (!v) { heat.push({ text: '–', style: cell + 'background: #F2EFEA; color: #5F6470' }); return; }
+        const [r, n] = v, ok = n >= 5, t = Math.min(1, r / 17500);
+        const bg = ok ? `rgba(200,40,60,${(0.12 + t * 0.78).toFixed(2)})` : '#F2EFEA';
+        const fg = ok && t > 0.55 ? '#FFFFFF' : '#1E2028';
+        heat.push({ text: (r / 1000).toFixed(1).replace('.', ',') + 'k', style: cell + `background: ${bg}; color: ${ok ? fg : '#5F6470'}; ${ok ? '' : 'border: 1px dashed #D8CFBC; font-weight: 500;'}` });
+      });
+    });
+    const types = [
+      { name: 'Reels', n: 51, r: '3.528', w: 100 },
+      { name: "Foto's", n: 8, r: '1.830', w: 52 },
+      { name: 'Carrousels', n: 2, r: '277', w: 8 }
+    ];
+    const LOCF = { 'Hans & Grietje': ['#E41C2D', '#FFFFFF'], 'Kabouterbos': ['#D99A1F', '#1E2028'], 'Betovering': ['#6B4596', '#FFFFFF'], 'Heksenblotevoetenpad': ['#3F7A46', '#FFFFFF'] };
+    const curLoc = this.state.loc;
+    const chipBase = 'font: inherit; font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; ';
+    const locChips = [{ label: 'Alle locaties', key: 'all' }, ...['Hans & Grietje', 'Kabouterbos', 'Betovering', 'Heksenblotevoetenpad'].map((n) => ({ label: n, key: n }))].map((c) => {
+      const on = curLoc === c.key; const f = LOCF[c.key];
+      const st = c.key === 'all' ? chipBase + (on ? 'border: 1px solid #C8283C; background: #C8283C; color: #FFFFFF;' : 'border: 1px solid #E8E3DA; background: #FFFFFF; color: #1E2028;')
+        : chipBase + (on ? `border: 1px solid ${f[0]}; background: ${f[0]}; color: ${f[1]};` : `border: 1px solid ${f[0]}; background: #FFFFFF; color: #1E2028;`);
+      return { label: c.label, pressed: String(on), st, dot: c.key !== 'all', dotColor: f ? (on ? f[1] : f[0]) : '#FFFFFF', pick: () => this.setState({ loc: c.key }) };
+    });
+    const platBtns = [['both', 'Beide'], ['fb', 'Facebook'], ['ig', 'Instagram']].map(([k, l]) => ({ label: l, pressed: String(this.state.plat === k), pick: () => this.setState({ plat: k }),
+      st: 'font: inherit; font-size: 14px; padding: 8px 14px; border: 0; border-radius: 8px; cursor: pointer; ' + (this.state.plat === k ? 'font-weight: 600; background: #FFFFFF; color: #1E2028;' : 'background: transparent; color: #5F6470;') }));
+    const locsShown = curLoc === 'all' ? locs : locs.filter((l) => l.name === curLoc);
+    let kpisShown = kpis;
+    if (curLoc !== 'all') {
+      const l = locs.find((x) => x.name === curLoc); const none = { prev: '–', delta: '', dBg: 'transparent', dFg: '#5F6470' };
+      kpisShown = [
+        { label: 'Volgers', value: l.fol, ...none, note: curLoc + ' · Facebook' },
+        { label: 'Weergaven', value: l.views, ...none, note: l.posts + ' posts' },
+        { label: 'Bereik', value: l.reach, prev: l.prev, delta: l.delta, dBg: l.dBg, dFg: l.dFg, note: 'Opgeteld per post' },
+        { label: 'Interacties', value: l.inter, ...none, note: 'Likes, reacties, gedeeld, opgeslagen' },
+        { label: 'Engagement rate', value: l.er, ...none, note: 'Interacties ÷ bereik' }
+      ];
+    }
+    return { perChips, cmpChips, monthBar, showBar: !!s.barOpen, closeBar: () => this.setState({ barOpen: false, pending: false }), barHint: s.pending ? 'Klik nu de eindmaand (of dezelfde maand voor één maand).' : 'Klik een beginmaand en daarna een eindmaand. De vergelijking kleurt er vanzelf naast.', srcBtns: [['all', 'Organisch + advertenties'], ['org', 'Organisch'], ['paid', 'Advertenties']].map(([k, l]) => ({ label: l, pressed: String(this.state.src === k), pick: () => this.setState({ src: k }),
+        st: 'font: inherit; font-size: 14px; padding: 8px 14px; border: 0; border-radius: 8px; cursor: pointer; ' + (this.state.src === k ? 'font-weight: 600; background: #FFFFFF; color: #1E2028;' : 'background: transparent; color: #5F6470;') })),
+      srcNote: this.state.src !== 'all',
+      srcNoteText: this.state.src === 'org' ? 'Alleen organisch: weergaven, interacties en posts zonder advertenties. Bereik kan Meta niet splitsen, dat blijft het totaal. De cijfers hieronder zijn in dit ontwerp nog niet gesplitst.' : 'Alleen advertenties: betaalde weergaven, klikken en advertentieposts (ook advertenties die nooit als gewone post op de pagina stonden). Uitgaven en kosten staan op het tabblad Advertenties. De cijfers hieronder zijn in dit ontwerp nog niet gesplitst.', dlMsg: this.state.dl, dlText: 'Gedownload: data-overzicht ' + label(s.start, s.end) + ' (Excel). In dit ontwerp is dat een voorbeeld.', download: () => this.setState({ dl: true }), locChips, platBtns, locsShown, showTotal: curLoc === 'all',
+      open: s.open, openStr: s.open ? 'true' : 'false', cmpOn: s.cmpOn,
+      toggleOpen: () => this.setState({ open: !this.state.open, pending: false }),
+      toggleCmp: () => this.setState({ cmpOn: !this.state.cmpOn }),
+      pickMain: () => this.setState({ picking: 'main', pending: false }),
+      pickCmp: () => this.setState({ picking: 'cmp', pending: false, cmpOn: true }),
+      tabMainBg: s.picking === 'main' ? '#FFFFFF' : 'transparent', tabCmpBg: s.picking === 'cmp' ? '#FFFFFF' : 'transparent',
+      mainLabel: label(s.start, s.end), cmpLabel: label(s.cStart, s.cEnd),
+      years, bars,
+      sumMain: nl(A.t), sumCmp: nl(B.t), avgMain: nl(avgA), avgCmp: nl(avgB),
+      diff: (d >= 0 ? '+' : '−') + Math.abs(d * 100).toFixed(1).replace('.', ',') + '%', diffColor: d >= 0 ? '#22603A' : '#9B2C24',
+      folPoints: fol.map((v, i) => `${40 + i * 50},${y(v)}`).join(' '), folLastY: y(71538), folLabelY: y(71538) - 12,
+      kpis: kpisShown, locs, heat, types
+    };
+  }
+}
+</script>
+</body>
+</html>

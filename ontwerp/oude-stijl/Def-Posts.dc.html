@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Posts</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F2EFEA}
+a{color:#C8283C}a:hover{color:#A61F31}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F2EFEA; color: #1E2028; font-family: Inter, system-ui, sans-serif; font-size: 15px">
+
+<header style="background: #FFFFFF; border-bottom: 1px solid #E8E3DA">
+<div style="max-width: 1360px; margin: 0 auto; padding: 0 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; min-height: 72px">
+<div style="display: flex; align-items: center; gap: 12px">
+<img src="/_blob/6a9aae801e106aba87353b67553d76ce" alt="Hans &amp; Grietje" style="height: 44px; width: auto; display: block">
+<span style="font-family: 'Source Serif 4', Georgia, serif; font-weight: 700; font-size: 16px; color: #5F6470">Marketingdashboard</span>
+</div>
+<nav aria-label="Schermen" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
+<a href="Def-Main.dc.html" style="padding: 10px 14px; border-radius: 8px; color: #5F6470; font-weight: 500; text-decoration: none">Data-overzicht</a>
+<a href="Def-Posts.dc.html" aria-current="page" style="padding: 10px 14px; border-radius: 8px; background: #F2EEE7; color: #C8283C; font-weight: 600; text-decoration: none">Posts</a>
+<a href="Def-Ads.dc.html" style="padding: 10px 14px; border-radius: 8px; color: #5F6470; font-weight: 500; text-decoration: none">Advertenties</a>
+<a href="Def-Beheer.dc.html" style="padding: 10px 14px; border-radius: 8px; color: #5F6470; font-weight: 500; text-decoration: none">Beheer</a>
+</nav>
+<span style="color: #5F6470; font-size: 14px">Laatst bijgewerkt 25 nov, 03:30</span>
+</div>
+</header>
+
+<main style="max-width: 1360px; margin: 0 auto; padding: 28px 32px 80px; display: flex; flex-direction: column; gap: 24px">
+
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<div>
+<h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 26px; font-weight: 800; letter-spacing: -0.01em">Posts</h1>
+<p style="margin: 4px 0 0; color: #5F6470; font-size: 14px">{{subtitle}}</p>
+</div>
+
+</div>
+
+<section aria-label="Filters" style="background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px; align-items: center"><span style="font-size: 14px; font-weight: 600">Periode</span><div role="group" aria-label="Periode" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><sc-for list="{{perChips}}" as="c" hint-placeholder-count="5"><button onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="{{c.st}}">{{c.label}}</button></sc-for><span style="display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-size: 14px; font-weight: 600"><span style="width: 10px; height: 10px; border-radius: 3px; background: #C8283C"></span>{{perLabel}}</span></div></div>
+<sc-if value="{{showBar}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; background: #F7F4EE; border: 1px solid #E8E3DA; border-radius: 10px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 14px; font-weight: 600">Zelf een periode kiezen</span><button onClick="{{closeBar}}" style="font: inherit; font-size: 14px; font-weight: 600; padding: 7px 14px; border-radius: 8px; border: 0; background: #C8283C; color: #FFFFFF; cursor: pointer">Klaar</button></div>
+<span style="font-size: 13px; color: #5F6470">{{barHint}}</span>
+<div style="display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px"><span style="font-size: 11px; color: #5F6470; grid-column: 1 / span 12">2025</span><span style="font-size: 11px; color: #5F6470; grid-column: 13 / span 12">2026</span></div>
+<div style="display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px"><sc-for list="{{monthBar}}" as="x" hint-placeholder-count="24"><button onClick="{{x.pick}}" aria-label="{{x.aria}}" disabled="{{x.disabled}}" style="{{x.st}}">{{x.label}}</button></sc-for></div>
+</div></sc-if>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: #5F6470">Locatie</span><div role="group" aria-label="Locatie" style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{locChips}}" as="c" hint-placeholder-count="5"><button onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="{{c.st}}"><sc-if value="{{c.dot}}" hint-placeholder-val="{{ false }}"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{c.dotColor}}"></span></sc-if>{{c.label}}</button></sc-for></div></div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 24px">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: #5F6470">Platform</span><div role="group" aria-label="Platform" style="display: flex; flex-wrap: wrap; background: #F2EEE7; border-radius: 10px; padding: 3px; width: fit-content"><sc-for list="{{platBtns}}" as="x" hint-placeholder-count="3"><button onClick="{{x.pick}}" aria-pressed="{{x.pressed}}" style="{{x.st}}">{{x.label}}</button></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: #5F6470">Soort post</span><div role="group" aria-label="Soort post" style="display: flex; flex-wrap: wrap; background: #F2EEE7; border-radius: 10px; padding: 3px; width: fit-content"><sc-for list="{{typeBtns}}" as="x" hint-placeholder-count="3"><button onClick="{{x.pick}}" aria-pressed="{{x.pressed}}" style="{{x.st}}">{{x.label}}</button></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: #5F6470">Organisch of advertentie</span><div role="group" aria-label="Organisch of advertentie" style="display: flex; flex-wrap: wrap; background: #F2EEE7; border-radius: 10px; padding: 3px; width: fit-content"><sc-for list="{{srcBtns}}" as="x" hint-placeholder-count="3"><button onClick="{{x.pick}}" aria-pressed="{{x.pressed}}" style="{{x.st}}">{{x.label}}</button></sc-for></div></div>
+<div style="display: flex; align-items: center; gap: 12px; margin-left: auto"><span style="font-size: 13px; color: #5F6470">Geldt voor de top 3 en de lijst</span><sc-if value="{{canReset}}" hint-placeholder-val="{{ false }}"><button onClick="{{reset}}" style="font: inherit; font-size: 13px; font-weight: 600; padding: 6px 10px; border: 0; background: transparent; color: #C8283C; cursor: pointer; text-decoration: underline">Filters wissen</button></sc-if></div>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px">
+<h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 20px; font-weight: 700">Beste en slechtste posts</h2>
+<div style="display: flex; align-items: center; gap: 10px"><span style="font-size: 13px; color: #5F6470">Rangschikken op</span><div role="group" aria-label="Rangschikken op" style="display: flex; background: #F2EEE7; border-radius: 10px; padding: 3px"><sc-for list="{{rankBtns}}" as="x" hint-placeholder-count="4"><button onClick="{{x.pick}}" aria-pressed="{{x.pressed}}" style="{{x.st}}">{{x.label}}</button></sc-for></div></div>
+</div>
+
+<section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px">
+<sc-for list="{{lists}}" as="g" hint-placeholder-count="2">
+<div style="background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 12px; padding: 20px 22px; display: flex; flex-direction: column; gap: 4px; min-width: 0">
+<h2 style="margin: 0 0 8px; font-family: 'Source Serif 4', Georgia, serif; font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px"><span style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: {{g.color}}"></span>{{g.title}}</h2>
+<sc-for list="{{g.items}}" as="p" hint-placeholder-count="3">
+<div style="display: grid; grid-template-columns: 28px 64px minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid #F2EEE7">
+<span style="font-family: 'Source Serif 4', Georgia, serif; font-weight: 800; font-size: 18px; color: {{g.color}}">{{p.rank}}</span>
+<div aria-hidden="true" style="width: 64px; height: 64px; border-radius: 8px; background: #EEEAE2; display: flex; align-items: center; justify-content: center; color: #5F6470; font-size: 11px">{{p.type}}</div>
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 12px; color: #5F6470; display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+<sc-if value="{{p.ad}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: #FCE9DA; color: #7A3A0B; letter-spacing: 0.02em">ADVERTENTIE</span></sc-if>
+{{p.meta}}</span>
+<a href="#" style="font-weight: 600; text-decoration: none; color: #1E2028; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.cap}}</a>
+<span style="font-size: 13px; color: #5F6470"><b style="color: #1E2028">{{p.reach}}</b> bereik · {{p.views}} weergaven · {{p.inter}} interacties</span>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #E8E3DA; border-radius: 12px; display: flex; flex-direction: column">
+<div style="padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; border-bottom: 1px solid #E8E3DA">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 18px; font-weight: 700; margin-right: auto">Alle posts</h2>
+<div style="position: relative; flex: 0 1 360px; min-width: 220px">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5F6470" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position: absolute; left: 12px; top: 12px"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+<input type="search" onInput="{{onSearch}}" value="{{q}}" aria-label="Zoeken in alle posts" placeholder="Zoek op tekst, locatie, platform, soort of datum" style="font: inherit; font-size: 14px; color: #1E2028; padding: 10px 12px 10px 36px; border: 1px solid #E8E3DA; border-radius: 10px; width: 100%; box-sizing: border-box">
+</div>
+<sc-if value="{{dlMsg}}" hint-placeholder-val="{{ false }}"><span role="status" style="font-size: 13px; color: #22603A; font-weight: 600">{{dlText}}</span></sc-if><button onClick="{{download}}" style="cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; padding: 10px 16px; border-radius: 10px; border: 1px solid #C8283C; background: #FFFFFF; color: #C8283C; display: inline-flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"></path><path d="M7 10l5 5 5-5"></path><path d="M5 20h14"></path></svg>Download selectie</button>
+</div>
+<div style="overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 1100px">
+<thead><tr style="text-align: left; color: #5F6470; font-size: 12px">
+<th style="padding: 10px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600">Datum</th>
+<th style="padding: 10px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600">Locatie</th>
+<th style="padding: 10px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600">Platform</th>
+<th style="padding: 10px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600">Soort</th>
+<th style="padding: 10px 12px; border-bottom: 1px solid #E8E3DA; font-weight: 600">Post</th>
+<sc-for list="{{cols}}" as="c" hint-placeholder-count="6">
+<th aria-sort="{{c.aria}}" style="padding: 6px 8px; border-bottom: 1px solid #E8E3DA; text-align: right"><button onClick="{{c.pick}}" style="font: inherit; font-size: 12px; font-weight: 600; color: {{c.color}}; background: none; border: 0; padding: 6px; cursor: pointer">{{c.label}} {{c.arrow}}</button></th>
+</sc-for>
+</tr></thead>
+<tbody>
+<sc-for list="{{pageRows}}" as="r" hint-placeholder-count="10">
+<tr>
+<td style="padding: 11px 12px; border-bottom: 1px solid #F2EEE7; white-space: nowrap">{{r.date}}</td>
+<td style="padding: 11px 12px; border-bottom: 1px solid #F2EEE7; white-space: nowrap"><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{r.color}}"></span>{{r.loc}}</span></td>
+<td style="padding: 11px 12px; border-bottom: 1px solid #F2EEE7">{{r.pl}}</td>
+<td style="padding: 11px 12px; border-bottom: 1px solid #F2EEE7; white-space: nowrap">{{r.type}}</td>
+<td style="padding: 11px 12px; border-bottom: 1px solid #F2EEE7; max-width: 360px"><div style="display: flex; align-items: center; gap: 8px; min-width: 0"><sc-if value="{{r.ad}}" hint-placeholder-val="{{ false }}"><span style="flex: none; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: #FCE9DA; color: #7A3A0B">ADVERTENTIE</span></sc-if><a href="#" style="color: #1E2028; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.cap}}</a></div></td>
+<td style="padding: 11px 12px; border-bottom: 1px solid #F2EEE7; text-align: right">{{r.views}}</td>
+<td style="padding: 11px 12px; border-bottom: 1px solid #F2EEE7; text-align: right; font-weight: 600">{{r.reach}}</td>
+<td style="padding: 11px 12px; border-bottom: 1px solid #F2EEE7; text-align: right">{{r.likes}}</td>
+<td style="padding: 11px 12px; border-bottom: 1px solid #F2EEE7; text-align: right">{{r.comments}}</td>
+<td style="padding: 11px 12px; border-bottom: 1px solid #F2EEE7; text-align: right">{{r.shares}}</td>
+<td style="padding: 11px 12px; border-bottom: 1px solid #F2EEE7; text-align: right">{{r.saves}}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<div style="padding: 14px 22px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; color: #5F6470">
+<span>{{pageText}} · klik op een kolomkop om te sorteren</span>
+<div style="display: flex; gap: 6px">
+<button onClick="{{prevPage}}" disabled="{{prevOff}}" style="font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 8px; border: 1px solid #E8E3DA; background: #FFFFFF; color: {{prevColor}}; cursor: pointer">Vorige</button>
+<button onClick="{{nextPage}}" disabled="{{nextOff}}" style="font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 8px; border: 1px solid #E8E3DA; background: #FFFFFF; color: {{nextColor}}; cursor: pointer">Volgende</button>
+</div>
+</div>
+</section>
+<p style="margin: 0; font-size: 13px; color: #5F6470">Cijfers tot nu toe; ze lopen elke nacht bij. Facebook levert geen “opgeslagen”; daar staat een streepje. Advertentiecijfers van de reel van 17 september komen uit Meta Business Suite.</p>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { sort: 'reach', dir: -1, locs: { hg: true, kbb: true, hbvp: true, bb: true }, plat: 'both', type: 'all', src: 'all', pPreset: 'vorige', pStart: 2026 * 12 + 9, pEnd: 2026 * 12 + 9, pPending: false, pBar: false, rank: 'reach', q: '', page: 0, dl: false, dateOpen: false }; }
+  renderVals() {
+    const C = { hg: '#E41C2D', kbb: '#D99A1F', hbvp: '#3F7A46', bb: '#6B4596' };
+    const N = { hg: 'Hans & Grietje', kbb: 'Kabouterbos', hbvp: 'Heksenblotevoetenpad', bb: 'Betovering' };
+    const nl = (n) => n === null ? '–' : n.toLocaleString('nl-NL');
+    const s = this.state;
+    const data = [
+      ['do 17 sep 15:06','hg','Facebook','Reel','Beleef met je collega’s Magisch Winter bij Hans & Grietje',188600,94700,329,59,28,90,true],
+      ['wo 30 sep 18:02','hg','Facebook','Reel','Deze herfstvakantie wordt het griezelig gezellig bij Hans & Grietje',54248,46740,181,10,12,null,false],
+      ['wo 14 okt 18:02','hg','Facebook','Reel','Sinterklaas komt naar Hans & Grietje! De Heks heeft Sinterklaas…',20342,18534,98,29,9,null,false],
+      ['za 5 sep 18:02','hg','Instagram','Reel','Wat eet Hans? Wat eet Grietje? Merel gaat vól overgave voor…',19974,14622,207,9,17,10,false],
+      ['di 6 okt 10:30','kbb','Instagram','Reel','Voorbeeldpost: pannenkoeken flippen',16100,12500,380,21,40,60,false],
+      ['za 3 okt 11:00','hg','Instagram','Foto','Voorbeeldpost: heksenhuis in herfstlicht',15200,11800,420,17,33,52,false],
+      ['di 27 okt 10:00','bb','Instagram','Reel','Voorbeeldpost: advertentie Winterbetovering',14800,9800,210,8,12,18,true],
+      ['wo 28 okt 18:01','hg','Instagram','Reel','De Magische Sinterklaasshow — op 25 & 27 november beleven jullie…',8919,6277,57,1,17,5,false],
+      ['di 20 okt 12:10','bb','Instagram','Foto','Voorbeeldpost: sfeerbeeld van het sprookjesdiner',9200,6100,310,14,22,41,false],
+      ['vr 2 okt 17:00','hg','Facebook','Carrousel','Voorbeeldpost: achter de schermen bij de heks',6400,5100,150,12,9,null,false],
+      ['za 31 okt 07:33','hg','Instagram','Reel','HAPPY HALLOWEEN! Met Halloween laat onze heks haar échte gezicht zien',5644,4291,36,0,3,0,false],
+      ['vr 16 okt 16:30','kbb','Instagram','Foto','Voorbeeldpost: herfst in het Kabouterbos',5200,3900,205,11,8,19,false],
+      ['ma 19 okt 09:00','bb','Facebook','Carrousel','Voorbeeldpost: vijf redenen voor een avondje betovering',4300,3200,120,9,31,null,false],
+      ['wo 28 okt 18:01','hg','Facebook','Reel','De Magische Sinterklaasshow — op 25 & 27 november beleven jullie…',3728,3048,41,1,4,null,false],
+      ['wo 21 okt 13:00','bb','Facebook','Foto','Voorbeeldpost: gouden uur bij Betovering',2600,2000,80,4,5,null,false],
+      ['wo 28 okt 11:31','kbb','Instagram','Reel','Op 21 & 22 november verandert ons pannenkoekenrestaurant in…',3657,1887,22,0,17,7,false],
+      ['za 31 okt 07:30','hg','Facebook','Reel','HAPPY HALLOWEEN! Met Halloween laat onze heks haar échte gezicht zien',2150,1723,13,0,2,null,false],
+      ['do 8 okt 14:00','hbvp','Instagram','Foto','Voorbeeldpost: modderige voetjes',2300,1700,66,3,2,5,false],
+      ['zo 11 okt 10:00','kbb','Facebook','Carrousel','Voorbeeldpost: kabouterdorp in beeld',1900,1400,40,2,3,null,false],
+      ['wo 7 okt 12:00','hbvp','Facebook','Carrousel','Voorbeeldpost: seizoen in foto’s',880,640,12,1,0,null,false],
+      ['do 29 okt 15:02','hbvp','Instagram','Reel','Wat een betoverend seizoen was dit! Modderige voetjes en vrolijke…',424,360,7,1,1,0,false],
+      ['wo 28 okt 11:31','kbb','Facebook','Reel','Op 21 & 22 november verandert ons pannenkoekenrestaurant in…',488,349,0,0,0,null,false],
+      ['do 29 okt 15:03','hbvp','Facebook','Reel','Wat een betoverend seizoen was dit! Modderige voetjes en vrolijke…',204,173,0,0,1,null,false]
+    ].map(([date, l, pl, type, cap, views, reach, likes, comments, shares, saves, ad]) => ({ date, l, color: C[l], loc: N[l], pl, type, cap, views, reach, likes, comments, shares, saves, ad }))
+    ;
+    // ---- periode (zelfde als Data-overzicht) ----
+    const PM = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+    const P0 = 2025 * 12, PNOW = 2026 * 12 + 10;
+    const plab = (a, b) => a === b ? `${PM[a % 12]} ${Math.floor(a / 12)}` : (Math.floor(a / 12) === Math.floor(b / 12) ? `${PM[a % 12]} – ${PM[b % 12]} ${Math.floor(b / 12)}` : `${PM[a % 12]} ${Math.floor(a / 12)} – ${PM[b % 12]} ${Math.floor(b / 12)}`);
+    const PR = [['deze', 'Deze maand', PNOW, PNOW], ['vorige', 'Vorige maand', PNOW - 1, PNOW - 1], ['kwartaal', 'Dit kwartaal', 2026 * 12 + 9, PNOW], ['jaar', 'Dit jaar', 2026 * 12, PNOW], ['eigen', 'Zelf kiezen…', null, null]];
+    const pchip = (on) => 'font: inherit; font-size: 13px; padding: 7px 13px; border-radius: 999px; cursor: pointer; ' + (on ? 'font-weight: 600; border: 1px solid #C8283C; background: #C8283C; color: #FFFFFF;' : 'border: 1px solid #E8E3DA; background: #FFFFFF; color: #1E2028;');
+    const perChips = PR.map(([id, l, a, b]) => ({ label: l, pressed: String(this.state.pPreset === id), st: pchip(this.state.pPreset === id),
+      pick: () => a === null ? this.setState({ pPreset: 'eigen', pBar: true, pPending: false, page: 0 }) : this.setState({ pPreset: id, pStart: a, pEnd: b, pBar: false, pPending: false, page: 0 }) }));
+    const pClick = (m) => { const st = this.state; if (!st.pPending) this.setState({ pStart: m, pEnd: m, pPending: true, page: 0 }); else this.setState({ pStart: Math.min(st.pStart, m), pEnd: Math.max(st.pStart, m), pPending: false, page: 0 }); };
+    const monthBar = Array.from({ length: 24 }, (_, i) => { const m = P0 + i, dis = m > PNOW, on = m >= this.state.pStart && m <= this.state.pEnd;
+      let st = 'height: 38px; padding: 0; border-radius: 6px; font: inherit; font-size: 12px; cursor: pointer; ';
+      st += dis ? 'background: #F2EEE7; border: 1px dashed #C9CBD1; color: #9A9EA6; cursor: default;' : on ? 'background: #C8283C; border: 1px solid #C8283C; color: #FFFFFF; font-weight: 700;' : 'background: #FFFFFF; border: 1px solid #E8E3DA; color: #1E2028;';
+      return { label: PM[m % 12], aria: PM[m % 12] + ' ' + Math.floor(m / 12), disabled: dis, st, pick: () => { if (!dis) pClick(m); } }; });
+    const isRun = this.state.pPreset === 'run';
+    const perLabel = isRun ? 'Hele looptijd per advertentie' : plab(this.state.pStart, this.state.pEnd);
+    const periodVals = { perChips, monthBar, perLabel, showBar: !!this.state.pBar, closeBar: () => this.setState({ pBar: false, pPending: false }),
+      barHint: this.state.pPending ? 'Klik nu de eindmaand (of dezelfde maand voor één maand).' : 'Klik een beginmaand en daarna een eindmaand.' };
+    const all = data.map((r) => ({ ...r, inter: r.likes + r.comments + r.shares + (r.saves || 0) }));
+    const DATES = [['all', 'Sep – okt 2026'], ['okt', 'Oktober 2026'], ['sep', 'September 2026'], ['6m', 'Laatste 6 maanden'], ['year', 'Dit jaar'], ['custom', 'Zelf kiezen']];
+    const rm = (r) => 2026 * 12 + PM.indexOf(r.date.split(' ')[2]);
+    const inDate = (r) => rm(r) >= s.pStart && rm(r) <= s.pEnd;
+    const pass = (r) => s.locs[r.l] && (s.plat === 'both' || r.pl === s.plat) && (s.type === 'all' || r.type === s.type) && (s.src === 'all' || (s.src === 'ad') === r.ad) && inDate(r);
+    const base = all.filter(pass);
+    const q = (s.q || '').toLowerCase().trim();
+    const rowsAll = base.filter((r) => !q || [r.date, r.loc, r.pl, r.type, r.cap, r.ad ? 'advertentie' : 'organisch'].join(' ').toLowerCase().includes(q));
+    const { sort, dir } = s;
+    rowsAll.sort((a, b) => ((a[sort] ?? -1) - (b[sort] ?? -1)) * dir);
+    const fmt = (r) => ({ ...r, views: nl(r.views), reach: nl(r.reach), likes: nl(r.likes), comments: nl(r.comments), shares: nl(r.shares), saves: nl(r.saves) });
+    const per = 12, pages = Math.max(1, Math.ceil(rowsAll.length / per)), page = Math.min(s.page, pages - 1);
+    const pageRows = rowsAll.slice(page * per, page * per + per).map(fmt);
+    const cols = [['views','Weergaven'],['reach','Bereik'],['likes','Likes'],['comments','Reacties'],['shares','Gedeeld'],['saves','Opgeslagen']].map(([key, label]) => ({
+      label, color: sort === key ? '#C8283C' : '#5F6470', arrow: sort === key ? (dir < 0 ? '↓' : '↑') : '',
+      aria: sort === key ? (dir < 0 ? 'descending' : 'ascending') : 'none',
+      pick: () => this.setState({ sort: key, dir: sort === key ? -dir : -1, page: 0 })
+    }));
+    const RANK = { reach: 'bereik', views: 'weergaven', inter: 'interacties' };
+    const dateLabel = perLabel;
+    const top = [...base].sort((a, b) => b[s.rank] - a[s.rank]);
+    const item = (r, i) => ({ rank: i + 1, ad: r.ad, type: r.type, meta: `${r.loc} · ${r.pl} · ${r.date}`, cap: r.cap, reach: nl(r.reach), views: nl(r.views), inter: nl(r.inter) });
+    const n3 = Math.min(3, top.length);
+    const lists = [
+      { title: `Top ${n3} beste posts · ${dateLabel}`, color: '#2F7A3E', items: top.slice(0, n3).map(item) },
+      { title: `Top ${n3} slechtste posts · ${dateLabel}`, color: '#C8283C', items: top.length > 3 ? top.slice(-3).reverse().map(item) : [] }
+    ];
+    const C2 = { hg: ['#E41C2D', '#FFFFFF'], kbb: ['#D99A1F', '#1E2028'], hbvp: ['#3F7A46', '#FFFFFF'], bb: ['#6B4596', '#FFFFFF'] };
+    const allOn = Object.values(s.locs).every(Boolean);
+    const chipBase = 'font: inherit; font-size: 13px; font-weight: 600; padding: 7px 13px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; ';
+    const locChips = [{ label: 'Alle locaties', dot: false, pressed: String(allOn), st: chipBase + (allOn ? 'border: 1px solid #C8283C; background: #C8283C; color: #FFFFFF;' : 'border: 1px solid #E8E3DA; background: #FFFFFF; color: #1E2028;'), pick: () => this.setState({ locs: { hg: true, kbb: true, hbvp: true, bb: true }, page: 0 }) },
+      ...Object.keys(N).map((k) => { const on = s.locs[k] && !allOn; return { label: N[k], dot: true, dotColor: on ? C2[k][1] : C[k], pressed: String(on),
+        st: chipBase + (on ? `border: 1px solid ${C2[k][0]}; background: ${C2[k][0]}; color: ${C2[k][1]};` : `border: 1px solid ${C[k]}; background: #FFFFFF; color: #1E2028;`),
+        pick: () => { const next = allOn ? { hg: false, kbb: false, hbvp: false, bb: false, [k]: true } : { ...s.locs, [k]: !s.locs[k] }; this.setState({ locs: Object.values(next).some(Boolean) ? next : { hg: true, kbb: true, hbvp: true, bb: true }, page: 0 }); } }; })];
+    const segSt = (on) => 'font: inherit; font-size: 14px; padding: 7px 13px; border: 0; border-radius: 8px; cursor: pointer; ' + (on ? 'font-weight: 600; background: #FFFFFF; color: #1E2028;' : 'background: transparent; color: #5F6470;');
+    const segs = (key, opts) => opts.map(([k, l]) => ({ label: l, pressed: String(s[key] === k), st: segSt(s[key] === k), pick: () => this.setState({ [key]: k, page: 0 }) }));
+    const nAds = base.filter((r) => r.ad).length;
+    const locTxt = allOn ? 'Alle locaties' : Object.keys(N).filter((k) => s.locs[k]).map((k) => N[k]).join(', ');
+    const platTxt = s.plat === 'both' ? 'Facebook en Instagram' : s.plat;
+    const from = rowsAll.length ? page * per + 1 : 0, to = Math.min(rowsAll.length, page * per + per);
+    return { lists, pageRows, cols, q: s.q,
+      locChips, platBtns: segs('plat', [['both', 'Beide'], ['Facebook', 'Facebook'], ['Instagram', 'Instagram']]),
+      typeBtns: segs('type', [['all', 'Alles'], ['Reel', 'Reels'], ['Foto', "Foto's"], ['Carrousel', 'Carrousels']]),
+      srcBtns: segs('src', [['all', 'Beide'], ['org', 'Organisch'], ['ad', 'Advertenties']]),
+      rankBtns: segs('rank', [['reach', 'Bereik'], ['views', 'Weergaven'], ['inter', 'Interacties']]),
+      canReset: !allOn || s.plat !== 'both' || s.type !== 'all' || s.src !== 'all' || s.pPreset !== 'vorige',
+      reset: () => this.setState({ locs: { hg: true, kbb: true, hbvp: true, bb: true }, plat: 'both', type: 'all', src: 'all', pPreset: 'vorige', pStart: 2026 * 12 + 9, pEnd: 2026 * 12 + 9, pBar: false, page: 0 }),
+      subtitle: `${locTxt} · ${platTxt} · ${base.length} posts, waarvan ${nAds} ${nAds === 1 ? 'advertentie' : 'advertenties'}`,
+      onSearch: (e) => this.setState({ q: e && e.target ? e.target.value : '', page: 0 }),
+      pageText: `${from}–${to} van ${rowsAll.length} posts in dit voorbeeld (voorbeeldposts staan in sep en okt 2026)`,
+      prevOff: page === 0, nextOff: page >= pages - 1, prevColor: page === 0 ? '#8A8F99' : '#1E2028', nextColor: page >= pages - 1 ? '#8A8F99' : '#1E2028',
+      prevPage: () => this.setState({ page: Math.max(0, page - 1) }), nextPage: () => this.setState({ page: Math.min(pages - 1, page + 1) }),
+      dlMsg: s.dl, dlText: 'Gedownload: ' + rowsAll.length + ' posts (Excel, voorbeeld).', download: () => this.setState({ dl: true }),
+      ...periodVals };
+  }
+}
+</script>
+</body>
+</html>

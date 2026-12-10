@@ -1,12 +1,13 @@
 // =====================================================================
 // Hoofdprogramma: inloggen, gegevens laden, schermen tonen, knoppen.
-// Adressen:  #/overzicht/alle?m=2026-07&p=samen   #/analyse/hg   #/beheer
+// Adressen:  #/data/alle?m=2026-07&p=samen   #/posts/hg   #/advertenties   #/beheer   #/mini
+// Oude adressen (#/overzicht, #/analyse) blijven werken.
 // =====================================================================
 import { auth, db, invoke } from './api.js';
 import { availableMonths, nextMonth } from './data.js';
 
 const FIRST_MONTH = '2025-01';   // vanaf hier is de historie via Meta opgehaald
-import { header, filters } from './ui.js';
+import { header, filters, VIEWS, isBeheer, esc } from './ui.js';
 import { renderLogin } from './views/login.js';
 import { renderOverzicht } from './views/overzicht.js';
 import { renderAnalyse } from './views/analyse.js';
@@ -18,7 +19,7 @@ let data = null;
 
 // ---------------- gegevens ----------------
 async function loadData() {
-  const isAdmin = profile.role === 'admin';
+  const isAdmin = isBeheer(profile);
   const [posts, accountMonthly, summaries, events, members, audience, accounts] = await Promise.all([
     db.select('post_stats', {
       select: 'id,location_id,platform,published_local,media_type,caption,permalink,thumbnail_url,views,reach,likes,comments,shares,saves,follows,interactions,watch_time_avg_sec,views_d7,reach_d7,interactions_d7',
@@ -44,7 +45,8 @@ async function loadData() {
 // ---------------- routering ----------------
 function parseRoute() {
   const [path, qs] = location.hash.replace(/^#\/?/, '').split('?');
-  const [view = 'overzicht', place = 'alle'] = path.split('/');
+  const [raw = 'data', place = 'alle'] = path.split('/');
+  const view = { overzicht: 'data', analyse: 'posts' }[raw] || raw;
   return { view, place, query: new URLSearchParams(qs || '') };
 }
 
@@ -65,30 +67,50 @@ function render() {
     platform: ['samen', 'facebook', 'instagram'].includes(query.get('p')) ? query.get('p') : 'samen',
     rank: query.get('r') === 'd7' ? 'd7' : 'totaal'
   };
-  let view = ['overzicht', 'analyse', 'beheer'].includes(rawView) ? rawView : 'overzicht';
-  if (view === 'analyse' && profile.role === 'management') view = 'overzicht';
-  if (view === 'beheer' && profile.role !== 'admin') view = 'overzicht';
+  let view = VIEWS.some((v) => v.id === rawView) ? rawView : 'data';
+  if (view === 'beheer' && !isBeheer(profile)) view = 'data';
 
   let locationId = ['alle', ...data.allowed].includes(place) ? place : (data.allowed.length > 1 ? 'alle' : data.allowed[0]);
   if (!locationId) {
-    app.innerHTML = `<div class="wrap">${header({ view, location: 'alle', state, profile })}
+    app.innerHTML = `${header({ view, location: 'alle', state, profile })}<div class="wrap">
       <p class="empty">Je account heeft nog geen toegang tot een locatie. Vraag een beheerder om je toegang te geven.</p></div>`;
     return;
   }
   if (locationId === 'alle' && data.allowed.length === 1) locationId = data.allowed[0];
 
   const ctx = { data, location: locationId, state, profile, query };
-  const body = view === 'beheer' ? renderBeheer(ctx) : view === 'analyse' ? renderAnalyse(ctx) : renderOverzicht(ctx);
-  app.innerHTML = `<div class="wrap">
-    ${header({ view, location: locationId, state, profile })}
-    ${view === 'beheer' ? '' : filters({ view, location: locationId, state, months, allowed: data.allowed })}
-    <main id="main" style="display:flex;flex-direction:column;gap:28px">${body}</main>
-    <footer>Bron: Meta (Facebook en Instagram). Kerncijfers per kalendermaand (hele account zodra Meta gekoppeld is); postcijfers groeien door en worden elke nacht bijgewerkt, tot 90 dagen terug. Cijfers lopen tot 48 uur achter. Tijden in Nederlandse tijd.</footer>
+  const title = VIEWS.find((v) => v.id === view).label;
+  const body = view === 'beheer' ? renderBeheer(ctx) : view === 'posts' ? renderAnalyse(ctx) : view === 'data' ? renderOverzicht(ctx) : comingSoon(view);
+  app.innerHTML = `${header({ view, location: locationId, state, profile, updated: lastUpdated() })}
+    <div class="wrap">
+    <h1 class="page-title">${esc(title)}</h1>
+    ${['data', 'posts'].includes(view) ? filters({ view, location: locationId, state, months, allowed: data.allowed }) : ''}
+    <main id="main" class="stack-main">${body}</main>
+    <footer>Bron: Meta (Facebook en Instagram). Cijfers lopen tot 48 uur achter. Tijden in Nederlandse tijd.</footer>
   </div>`;
-  document.title = `${view === 'analyse' ? 'Analyse' : view === 'beheer' ? 'Beheer' : 'Overzicht'} · H&G marketingdashboard`;
-  app.dataset.view = view;
+  document.title = `${title} · H&G marketingdashboard`;
+  // De AI-samenvatting kent de schermnamen 'overzicht' en 'analyse'.
+  app.dataset.view = { data: 'overzicht', posts: 'analyse' }[view] || view;
   app.dataset.location = locationId;
   app.dataset.month = state.month;
+}
+
+// Tijdstip van de laatste geslaagde ophaalronde, als "25 nov, 03:30".
+function lastUpdated() {
+  const t = (data.accounts || []).map((a) => a.last_synced_at).filter(Boolean).sort().pop();
+  if (!t) return '';
+  const d = new Date(t);
+  const day = d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', timeZone: 'Europe/Amsterdam' }).replace('.', '');
+  return `${day}, ${d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' })}`;
+}
+
+// Tijdelijke inhoud voor schermen die in een latere stap gebouwd worden.
+function comingSoon(view) {
+  const text = {
+    advertenties: 'Hier komen de advertentiecijfers: uitgaven, betaalde weergaven, linkklikken en kosten per klik, per account en per advertentie. Dit scherm wordt gebouwd zodra het advertentieaccount gekoppeld is.',
+    mini: 'Hier komt een compact overzicht per locatie: een kernzin, vier cijfers, het bereik per maand en de best bekeken posts.'
+  }[view];
+  return `<section class="card"><h2>Binnenkort</h2><p>${esc(text)}</p></section>`;
 }
 
 // ---------------- inloggen ----------------
