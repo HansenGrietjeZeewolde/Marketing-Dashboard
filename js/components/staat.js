@@ -9,7 +9,8 @@ export const ui = {
   periode: { open: false, pending: false },  // PeriodePicker: maandenbalk open, wacht op eindmaand
   tabel: {},                                  // per tabel-id: { key, dir, page }
   download: {},                               // per knop-id: () => ({ filename, sheets })
-  melding: {}                                 // per knop-id: tekst na downloaden
+  melding: {},                                // per knop-id: tekst na downloaden
+  zoek: {}                                    // per zoekveld-id: ingetypte tekst
 };
 
 export function readHash() {
@@ -35,6 +36,25 @@ export function setQuery(changes) {
 // Koppelt de klikken van alle onderdelen. `rerender` tekent het scherm opnieuw
 // als er alleen iets in `ui` veranderde (de URL bleef gelijk).
 export function bindComponents(root, rerender) {
+  // Keuzelijsten met data-select="sleutel": de keuze komt in de URL ("alle" = weg).
+  root.addEventListener('change', (e) => {
+    const el = e.target.closest('select[data-select]');
+    if (!el) return;
+    if (!setQuery({ [el.dataset.select]: el.value === 'alle' ? null : el.value })) rerender();
+  });
+  // Zoekvelden: tekst bewaren, terug naar pagina 1, opnieuw tekenen en de cursor terugzetten.
+  root.addEventListener('input', (e) => {
+    const el = e.target.closest('[data-zoek]');
+    if (!el) return;
+    const id = el.dataset.zoek;
+    ui.zoek[id] = el.value;
+    if (el.dataset.reset) for (const k of el.dataset.reset.split(',')) if (ui.tabel[k]) ui.tabel[k].page = 0;
+    const pos = el.selectionStart;
+    rerender();
+    const again = root.querySelector(`[data-zoek="${id}"]`);
+    if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch { /* type=search */ } }
+  });
+
   root.addEventListener('click', async (e) => {
     const el = e.target.closest('[data-set],[data-periode],[data-tabel],[data-download]');
     if (!el || el.disabled || !root.contains(el)) return;

@@ -28,3 +28,22 @@ export function Segment({ label, key, options, current, reset = '' }) {
   return `<div class="segment" role="group" aria-label="${esc(label)}">${options.map(([v, l]) =>
     `<button type="button" aria-pressed="${current === v}" data-set="${attr({ [key]: v })}"${reset ? ` data-reset="${esc(reset)}"` : ''}>${esc(l)}</button>`).join('')}</div>`;
 }
+
+// Meerdere locaties tegelijk (Posts). selected: lijst ids; leeg of alles = "Alle locaties".
+// Klik op een locatie terwijl alles aan staat: alleen die. Anders aan/uit; niets over = alles.
+export function LocatieMulti({ locations, selected, key = 'loc', reset = '' }) {
+  const ids = locations.map((l) => l.id);
+  const sel = ids.filter((id) => selected.includes(id));
+  const allOn = !sel.length || sel.length === ids.length;
+  const val = (list) => (list.length && list.length < ids.length ? list.join(',') : null);
+  const r = reset ? ` data-reset="${esc(reset)}"` : '';
+  const allBtn = `<button type="button" class="lchip${allOn ? ' on' : ''}" aria-pressed="${allOn}" data-set="${attr({ [key]: null, '@plaats': 'alle' })}"${r}>Alle locaties</button>`;
+  const btns = locations.map((l) => {
+    const on = !allOn && sel.includes(l.id);
+    const k = LOCATIE_KLEUR[l.id];
+    const next = allOn ? [l.id] : on ? sel.filter((x) => x !== l.id) : [...sel, l.id];
+    const style = on ? `border-color:${k.kleur};background:${k.kleur};color:${k.tekst}` : `border-color:${k.kleur}`;
+    return `<button type="button" class="lchip" style="${style}" aria-pressed="${on}" data-set="${attr({ [key]: val(next), '@plaats': 'alle' })}"${r}><span class="dot" style="background:${on ? k.tekst : k.kleur}" aria-hidden="true"></span>${esc(l.short)}</button>`;
+  }).join('');
+  return `<div class="lchips" role="group" aria-label="Locatie">${locations.length > 1 ? allBtn : ''}${btns}</div>`;
+}

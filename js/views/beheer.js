@@ -1,55 +1,132 @@
-// Beheer — alleen voor de rol 'admin'
-import { LOCATIONS, loc, PLATFORM_LABEL } from '../data.js';
-import { esc } from '../ui.js';
+// =====================================================================
+// Scherm: Beheer (ontwerp: ontwerp/portaalstijl/PDef-Beheer.dc.html)
+// Wie heeft toegang (+ uitnodigen) · Koppelingen · Ophaalrondes.
+// Alleen voor de rol beheer (in de database nog 'admin').
+// =====================================================================
+import { LOCATIONS } from '../data.js';
+import { LOCATIE_KLEUR } from '../components/keuze.js';
+import { esc, nl } from '../components/opmaak.js';
 
-const when = (ts) => ts ? new Date(ts).toLocaleString('nl-NL', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Amsterdam' }) : '—';
-const STATUS = { ok: 'Gelukt', partial: 'Deels gelukt', error: 'Mislukt', running: 'Bezig' };
+// Tijdelijke schermstaat (meldingen, uitleg open) die een nieuwe weergave overleeft.
+export const beheerUi = { invite: null, portal: false, explain: null, linkMsg: '', runMsg: '', status: null, busy: false };
 
-export function renderBeheer({ data, query }) {
-  const msg = query.get('meta');
-  const banner = msg === 'ok'
-    ? `<p class="ok" role="status">Meta gekoppeld: ${esc(query.get('gekoppeld') || '0')} accounts.${query.get('overgeslagen') ? ` Niet herkend: ${esc(query.get('overgeslagen'))}.` : ''} Klik op “Nu ophalen” voor de eerste cijfers.</p>`
-    : msg ? `<p class="error" role="alert">Koppelen is niet gelukt (${esc(msg)}${query.get('melding') ? `: ${esc(query.get('melding'))}` : ''}).</p>` : '';
+const ROL = {
+  beheer: ['Beheer', '#EDEAF5', '#3B2D6B', 'Alles, ook Beheer'],
+  admin: ['Beheer', '#EDEAF5', '#3B2D6B', 'Alles, ook Beheer'],
+  management: ['Management', '#F4F0F9', '#2B1E3F', 'Alles behalve Beheer'],
+  marketing: ['Marketing', '#FBEFF1', '#A61F31', 'Alles behalve Beheer']
+};
+const OK = ['#E7F3EA', '#22603A'], OFF = ['#F4F0F9', '#6B5E7A'], WARN = ['#FFF1DC', '#7A4E0B'], ERR = ['#FBE7E5', '#9B2C24'];
+const pill = (text, [bg, fg]) => `<span class="pill" style="background:${bg};color:${fg}">${esc(text)}</span>`;
+const LOC_ORDER = ['hg', 'kbb', 'hbvp', 'bb'];
 
-  const accounts = LOCATIONS.flatMap((l) => ['facebook', 'instagram'].map((p) => {
-    const a = data.accounts.find((x) => x.location_id === l.id && x.platform === p);
-    return `<tr><td><span class="dot" style="background:${l.color}" aria-hidden="true"></span> ${esc(l.name)}</td><td>${PLATFORM_LABEL[p]}</td>
-      <td>${a?.handle ? esc(a.handle) : '<span class="muted">—</span>'}</td>
-      <td>${a?.connected ? '<span class="badge up">Gekoppeld</span>' : '<span class="badge">Niet gekoppeld</span>'}</td>
-      <td>${when(a?.last_synced_at)}</td></tr>`;
-  })).join('');
+function when(t) {
+  const d = new Date(t);
+  const day = d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', timeZone: 'Europe/Amsterdam' }).replace('.', '');
+  return `${day} ${d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' })}`;
+}
 
-  const runs = data.syncRuns.length ? data.syncRuns.map((r) => {
-    const errors = (r.details || []).filter((d) => d.error).map((d) => `${loc(d.location)?.short || d.location} ${PLATFORM_LABEL[d.platform] || ''}: ${d.error}`);
-    const posts = (r.details || []).reduce((a, d) => a + (d.posts || 0), 0);
-    return `<tr><td>${when(r.started_at)}</td><td>${esc(r.triggered_by || '')}</td><td>${STATUS[r.status] || esc(r.status)}</td><td>${posts}</td>
-      <td class="cap">${errors.length ? esc(errors.join(' · ')) : '<span class="muted">—</span>'}</td></tr>`;
-  }).join('') : '<tr><td colspan="5" class="muted">Nog niet gesynchroniseerd.</td></tr>';
+export function renderBeheer({ data }) {
+  const u = beheerUi;
 
-  const users = data.profiles.map((u) => `<tr data-user="${esc(u.id)}">
-      <td>${esc(u.email)}</td>
-      <td><label class="sr-only" for="role-${esc(u.id)}">Rol van ${esc(u.email)}</label>
-        <select id="role-${esc(u.id)}" data-action="role" data-id="${esc(u.id)}" style="min-height:40px;border-radius:8px;border:1.5px solid var(--line-strong);padding:0 8px">
-        ${['management', 'marketing', 'admin'].map((r) => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${{ management: 'Management', marketing: 'Marketing', admin: 'Beheerder' }[r]}</option>`).join('')}
-      </select></td>
-      <td>${LOCATIONS.map((l) => `<label style="display:inline-flex;align-items:center;gap:4px;margin-right:10px;min-height:32px">
-        <input type="checkbox" data-action="member" data-id="${esc(u.id)}" data-loc="${l.id}" ${data.members.some((m) => m.user_id === u.id && m.location_id === l.id) ? 'checked' : ''}> ${esc(l.short)}</label>`).join('')}</td>
-    </tr>`).join('');
+  // ---------- wie heeft toegang ----------
+  const people = (data.team || []).map((p) => {
+    const r = ROL[p.rol] || [p.rol, '#F4F0F9', '#6B5E7A', 'Alles behalve Beheer'];
+    const isAdmin = ['beheer', 'admin'].includes(p.rol);
+    const locs = isAdmin ? LOC_ORDER : LOC_ORDER.filter((id) => (p.locaties || []).includes(id));
+    const dots = LOC_ORDER.map((id) => {
+      const l = LOCATIONS.find((x) => x.id === id);
+      const k = LOCATIE_KLEUR[id].kleur;
+      return `<span class="locdot" title="${esc(l.short)}" style="background:${locs.includes(id) ? k : '#FFFFFF'};border-color:${k}"></span>`;
+    }).join('');
+    const locText = locs.length === 4 ? 'Alle locaties' : locs.length ? locs.map((id) => LOCATIONS.find((x) => x.id === id).short).join(', ') : 'Geen locaties';
+    const name = p.naam || String(p.email || '').split('@')[0];
+    return `<tr>
+      <td class="b first" title="${esc(p.email)}">${esc(name)}</td>
+      <td>${pill(r[0], [r[1], r[2]])}</td>
+      <td>${esc(r[3])}</td>
+      <td><span class="locdots">${dots}<span class="small muted">${esc(locText)}</span></span></td>
+      <td class="last">${p.laatst_ingelogd ? pill('Actief', ['#E5F2E8', '#22603A']) : pill('Uitgenodigd', ['#FDF1DE', '#8A5A00'])}</td>
+    </tr>`;
+  }).join('');
+  const inv = u.invite;
+  const invMsg = inv ? `<span role="status" class="inv-msg ${inv.ok ? 'ok' : 'err'}">${esc(inv.text)}</span>` : '';
 
-  return `${banner}
-    <section class="card"><div class="head"><h2>Meta-koppeling</h2>
-      <div class="tabs"><button class="btn" type="button" data-action="meta-connect">Koppel Meta-account</button>
-        <button class="btn primary" type="button" data-action="meta-sync">Nu ophalen</button></div></div>
-      <p class="small muted">Koppelen doet een beheerder één keer: inloggen bij Facebook en toestemming geven voor de pagina's en Instagram-accounts. Daarna haalt het systeem elke nacht zelf de cijfers op. “Nu ophalen” haalt de laatste 90 dagen direct op.</p>
-      <p class="sync-msg small" role="status"></p>
-      <div class="scroll"><table><thead><tr><th>Locatie</th><th>Platform</th><th>Account</th><th>Status</th><th>Laatst opgehaald</th></tr></thead><tbody>${accounts}</tbody></table></div>
-    </section>
-    <section class="card"><h2>Laatste synchronisaties</h2>
-      <div class="scroll"><table><thead><tr><th>Moment</th><th>Door</th><th>Resultaat</th><th>Posts</th><th>Meldingen</th></tr></thead><tbody>${runs}</tbody></table></div>
-    </section>
-    <section class="card"><h2>Gebruikers en toegang</h2>
-      <p class="small muted">Management ziet alleen het overzicht, marketing ook de analyse en evenementen, een beheerder alles. Nieuwe gebruikers voeg je toe in Supabase (Authentication → Users → Invite user); daarna verschijnen ze hier en geef je ze een rol en locaties.</p>
-      <p class="user-msg small" role="status"></p>
-      <div class="scroll"><table><thead><tr><th>E-mail</th><th>Rol</th><th>Locaties</th></tr></thead><tbody>${users}</tbody></table></div>
-    </section>`;
+  // ---------- koppelingen ----------
+  const metaAccounts = (data.accounts || []).filter((a) => a.connected).length;
+  const conn = data.metaConnection;
+  const ads = (data.adAccounts || []).filter((a) => a.connected);
+  const st = u.status;   // { ai, tiktok } van meta-connect, of null zolang onbekend
+  const links = [
+    { key: 'meta', name: 'Meta – Facebook en Instagram', status: metaAccounts ? ['Gekoppeld', OK] : ['Niet gekoppeld', OFF],
+      note: metaAccounts ? `${metaAccounts} accounts · koppeling op naam van ${conn?.connected_by || 'de beheerder'}` : 'Koppel de Facebookpagina’s en Instagram-accounts',
+      action: metaAccounts ? 'Opnieuw koppelen' : 'Koppelen', act: 'meta-connect' },
+    { key: 'ads', name: 'Meta – advertenties', status: ads.length ? ['Gekoppeld', OK] : ['Niet gekoppeld', OFF],
+      note: ads.length ? `${ads.length} ${ads.length === 1 ? 'advertentieaccount' : 'advertentieaccounts'} · recht ads_read` : 'Nodig voor het tabblad Advertenties (recht ads_read)',
+      action: ads.length ? 'Opnieuw koppelen' : 'Koppelen', act: 'meta-connect' },
+    { key: 'ai', name: 'AI-samenvatting', status: st === null ? ['Controleren…', OFF] : st.ai ? ['Actief', OK] : ['Sleutel ontbreekt', WARN],
+      note: u.explain === 'ai' ? 'Maak een sleutel aan in de Anthropic Console en zet die als ANTHROPIC_API_KEY bij de geheimen van Supabase. Daarna verschijnt de samenvatting vanzelf.'
+        : st?.ai ? 'Sleutel staat in Supabase' : 'ANTHROPIC_API_KEY in Supabase zetten',
+      action: u.explain === 'ai' ? 'Sluiten' : 'Uitleg', act: 'uitleg', arg: 'ai' },
+    { key: 'tiktok', name: 'TikTok', status: st?.tiktok ? ['Gekoppeld', OK] : ['Niet gekoppeld', OFF],
+      note: u.explain === 'tiktok' ? 'De TikTok-koppeling volgt later. Daarvoor is een eigen developer-account bij TikTok nodig; zodra dat er is, komt hier de knop om te koppelen.' : 'Eigen developer-account bij TikTok nodig',
+      action: u.explain === 'tiktok' ? 'Sluiten' : 'Koppelen', act: 'uitleg', arg: 'tiktok' }
+  ].map((k) => `<div class="link-row">
+      <span class="b">${esc(k.name)}</span>${pill(k.status[0], k.status[1])}
+      <span class="small muted">${esc(k.note)}</span>
+      <button type="button" class="btn-small" data-action="${k.act}"${k.arg ? ` data-arg="${k.arg}"` : ''}${u.busy ? ' disabled' : ''}>${esc(k.action)}</button>
+    </div>`).join('');
+
+  // ---------- ophaalrondes ----------
+  const runs = (data.syncRuns || []).slice(0, 4).map((r) => {
+    const ads = /advertenties/.test(r.triggered_by || '');
+    const how = /^beheerder/.test(r.triggered_by || '') ? 'Handmatig' : 'Nacht';
+    const det = Array.isArray(r.details) ? r.details : [];
+    const posts = det.reduce((a, d) => a + (Number(d.posts) || 0), 0);
+    const what = [how, ads ? 'advertenties' : '', `${det.length} ${ads ? (det.length === 1 ? 'account' : 'accounts') : 'accounts'}`,
+      !ads && how === 'Handmatig' && posts ? `${nl(posts)} posts` : ''].filter(Boolean).join(' · ');
+    const s = !r.finished_at ? ['Bezig', OFF] : r.status === 'ok' ? ['Gelukt', OK] : r.status === 'partial' ? ['Deels gelukt', WARN] : ['Mislukt', ERR];
+    const err = det.filter((d) => d.error).map((d) => d.error).slice(0, 1).join('');
+    return `<div class="run-row"><span>${esc(when(r.started_at))}</span><span class="muted" title="${esc(err)}">${esc(what)}</span>${pill(s[0], s[1])}</div>`;
+  }).join('') || '<p class="small muted">Nog geen ophaalrondes.</p>';
+
+  return `
+  <div class="page-head"><h1>Beheer</h1><p class="sub">Wie toegang heeft, welke koppelingen actief zijn en wanneer er is opgehaald.</p></div>
+  ${u.linkMsg ? `<div role="status" class="note">${esc(u.linkMsg)}</div>` : ''}
+
+  <section class="card flush" aria-labelledby="toegang">
+    <div class="card-top split">
+      <div><h2 id="toegang" style="font-size:18px">Wie heeft toegang</h2>
+        <p class="small muted" style="margin-top:4px;font-size:14px">Overgenomen uit het portaal. Uitnodigen, rollen en locaties pas je aan in het portaal, onder Gebruikers en rollen.</p></div>
+      <button type="button" class="btn-outline" data-action="portaal">Beheren in het portaal<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"></path><path d="M8 7h9v9"></path></svg></button>
+    </div>
+    <form class="invite" data-form="invite" novalidate>
+      <label for="invite-mail" class="b">Iemand uitnodigen</label>
+      <input type="text" name="naam" aria-label="Naam" placeholder="Naam" autocomplete="off" value="${esc(inv && !inv.ok ? inv.naam || '' : '')}">
+      <input id="invite-mail" type="email" name="email" placeholder="naam@hansengrietje.nl" autocomplete="off" value="${esc(inv && !inv.ok ? inv.email || '' : '')}">
+      <select name="rol" aria-label="Rol"><option value="marketing">Marketing</option><option value="management"${inv && !inv.ok && inv.rol === 'management' ? ' selected' : ''}>Management</option></select>
+      <button type="submit" class="btn-accent big">Uitnodiging sturen</button>
+      ${invMsg}
+      <span class="small muted full">De persoon krijgt een mail met een link om een wachtwoord te kiezen en ziet daarna alle vier de locaties. Andere rollen geef je in het portaal.</span>
+    </form>
+    ${u.portal ? '<div role="status" class="portal-msg">Het portaal met Gebruikers en rollen is er nog niet. Tot die tijd nodig je hierboven mensen uit; een rol of locaties aanpassen doet Job in Supabase.</div>' : ''}
+    <div class="tabel-wrap"><table class="tabel team" style="min-width:860px">
+      <thead><tr><th class="first"><span class="th-plain">Naam</span></th><th><span class="th-plain">Rol in het portaal</span></th><th><span class="th-plain">Ziet in dit dashboard</span></th><th><span class="th-plain">Locaties</span></th><th class="last"><span class="th-plain">Status</span></th></tr></thead>
+      <tbody>${people || '<tr><td colspan="5" class="muted first">Nog niemand.</td></tr>'}</tbody></table></div>
+    <div class="card-foot">
+      <span><b>Welke portaalrollen zien dit dashboard:</b> Beheer (alles, ook dit Beheer-scherm) · Management en Marketing (alles behalve Beheer).</span>
+      <span>Andere rollen, zoals Keuken en Administratie, zien het marketingdashboard niet en staan hier dus niet tussen.</span>
+    </div>
+  </section>
+
+  <section class="grid2 start">
+    <div class="card" style="gap:4px"><h2 style="font-size:18px;margin-bottom:10px">Koppelingen</h2>${links}</div>
+    <div class="card" style="gap:4px">
+      <div class="split" style="margin-bottom:10px"><h2 style="font-size:18px">Ophaalrondes</h2>
+        <button type="button" class="btn-accent big" data-action="nu-ophalen"${u.busy ? ' disabled' : ''}>${u.busy ? 'Bezig…' : 'Nu ophalen'}</button></div>
+      ${u.runMsg ? `<p role="status" class="small">${esc(u.runMsg)}</p>` : ''}
+      ${runs}
+      <p class="small muted" style="margin-top:8px">Elke nacht om 03:30 de laatste 35 dagen; op zondag 90 dagen. Advertenties volgen om 03:45.</p>
+    </div>
+  </section>`;
 }
