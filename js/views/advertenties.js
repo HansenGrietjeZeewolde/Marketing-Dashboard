@@ -5,7 +5,7 @@
 // campagnes (+ Excel). Zonder gekoppeld advertentieaccount: lege staat met uitleg.
 // Adres: #/advertenties/alle?periode=doorlopend&acc=hg&camp=<campagne-id>
 // =====================================================================
-import { loc, monthOf } from '../data.js';
+import { loc, monthOf, revenueAccounts } from '../data.js';
 import { parsePeriode, PeriodePicker, MON } from '../components/periode.js';
 import { LOCATIE_KLEUR } from '../components/keuze.js';
 import { Tabel } from '../components/tabel.js';
@@ -56,7 +56,7 @@ export function renderAdvertenties({ data, query, profile }) {
         <li>Log in bij Facebook met het account dat bij de advertentieaccounts kan, en sta alle gevraagde rechten toe.</li>
         <li>Daarna haalt het dashboard elke nacht om 03:45 de advertentiecijfers op. De eerste keer komen ze vanaf januari 2025 mee; met <b>Nu ophalen</b> in Beheer gaat het meteen.</li>
       </ol>
-      <p class="small muted">Kosten per conversie werkt alleen met een Meta-pixel of conversiekoppeling op de website. Laat campagnenamen beginnen met de locatie (bijv. “HG – …”, “KBB – …”, “BB – …”, “HBVP – …”), zodat het dashboard ze aan de juiste locatie koppelt.</p>`);
+      <p class="small muted">Kosten per conversie werkt alleen met een Meta-pixel of conversiekoppeling op de website. De locatie van een campagne volgt uit het advertentieaccount.</p>`);
   }
   if (!accounts.some((a) => a.last_synced_at)) {
     return emptyState(`<p>${accounts.length === 1 ? 'Het advertentieaccount is' : `${accounts.length} advertentieaccounts zijn`} gekoppeld (${esc(accounts.map((a) => a.name || a.id).join(', '))}), maar de eerste ophaalronde is nog niet klaar.</p>
@@ -72,6 +72,7 @@ export function renderAdvertenties({ data, query, profile }) {
   const inPeriod = (day) => p.doorlopend || (day.slice(0, 7) >= p.van && day.slice(0, 7) <= p.tot);
 
   const daily = data.adDaily || [];
+  const revAcc = revenueAccounts(daily);
   const byCamp = new Map();
   for (const r of daily) (byCamp.get(r.campaign_id) || byCamp.set(r.campaign_id, []).get(r.campaign_id)).push(r);
   const camps = (data.adCampaigns || []).map((c) => {
@@ -80,6 +81,7 @@ export function renderAdvertenties({ data, query, profile }) {
     const s = (k) => inP.reduce((a, r) => a + (Number(r[k]) || 0), 0);
     const account = accounts.find((a) => a.id === c.account_id);
     return { ...c, rows, active: inP.length > 0, spend: s('spend'), views: s('impressions'), clicks: s('link_clicks'), conv: s('conversions'),
+      purchases: s('purchases'), revenue: revAcc.has(c.account_id) ? s('conversion_value') : null,
       pixel: account?.has_pixel === true, when: looptijd(c, rows.map((r) => r.day)) };
   });
   const visible = camps.filter((c) => (acc === 'alle' || c.location_id === acc) && c.active);
@@ -89,6 +91,12 @@ export function renderAdvertenties({ data, query, profile }) {
   // ---------- kerncijfers ----------
   const tot = shown.reduce((a, c) => ({ spend: a.spend + c.spend, views: a.views + c.views, clicks: a.clicks + c.clicks, conv: a.conv + c.conv }), { spend: 0, views: 0, clicks: 0, conv: 0 });
   const pixel = accounts.some((a) => a.has_pixel);
+  // Opbrengst alleen voor accounts waar de pixel een passend bedrag meestuurt (zie revenueAccounts).
+  const withRev = shown.filter((c) => c.revenue !== null);
+  const showRev = withRev.length > 0;
+  const rev = withRev.reduce((a, c) => ({ value: a.value + c.revenue, spend: a.spend + c.spend }), { value: 0, spend: 0 });
+  const revPartial = showRev && withRev.length < shown.length;
+  const noRevPurchases = shown.some((c) => c.revenue === null && c.purchases > 0);
   const kpi = (label, value, note) => `<div class="kpi-card"><span class="kpi-label">${esc(label)}</span><span class="kpi-value ads">${esc(value)}</span><span class="kpi-note">${esc(note)}</span></div>`;
   const kpis = [
     kpi('Uitgaven', eur(tot.spend), p.doorlopend ? 'Budget besteed over de hele looptijd' : 'Budget besteed in de gekozen periode'),
@@ -96,7 +104,11 @@ export function renderAdvertenties({ data, query, profile }) {
     kpi('Linkklikken', nl(tot.clicks), 'Naar website of reserveren'),
     kpi('Kosten per klik', tot.clicks ? eur(tot.spend / tot.clicks) : '–', 'Uitgaven ÷ linkklikken'),
     kpi('Conversies', pixel ? nl(tot.conv) : '–', pixel ? 'Via de Meta-pixel' : 'Vereist Meta-pixel'),
-    kpi('Kosten per conversie', pixel && tot.conv ? eur(tot.spend / tot.conv) : '–', 'Uitgaven ÷ conversies')
+    kpi('Kosten per conversie', pixel && tot.conv ? eur(tot.spend / tot.conv) : '–', 'Uitgaven ÷ conversies'),
+    ...(showRev ? [
+      kpi('Opbrengst aankopen', eur(rev.value), revPartial ? 'Alleen accounts die het bedrag meesturen' : 'Bedrag dat de pixel meestuurt'),
+      kpi('Opbrengst per euro', rev.spend ? `€ ${nl(rev.value / rev.spend, 2)}` : '–', 'Opbrengst ÷ uitgaven')
+    ] : [])
   ].join('');
 
   // ---------- organisch tegenover betaald (weergaven per locatie) ----------
@@ -135,7 +147,8 @@ export function renderAdvertenties({ data, query, profile }) {
     { key: 'ctr', label: 'CTR', num: true, sort: false, render: (c) => pctTxt(c.views ? c.clicks / c.views : null) },
     { key: 'cpc', label: 'Kosten per klik', num: true, sort: false, cls: 'nowrap', render: (c) => (c.clicks ? eur(c.spend / c.clicks) : '–') },
     { key: 'conv', label: 'Conversies', num: true, sort: false, render: (c) => (c.pixel ? nl(c.conv) : '–') },
-    { key: 'cpa', label: 'Kosten per conversie', num: true, sort: false, cls: 'nowrap', render: (c) => (c.pixel && c.conv ? eur(c.spend / c.conv) : '–') }
+    { key: 'cpa', label: 'Kosten per conversie', num: true, sort: false, cls: 'nowrap', render: (c) => (c.pixel && c.conv ? eur(c.spend / c.conv) : '–') },
+    ...(showRev ? [{ key: 'revenue', label: 'Opbrengst', num: true, sort: false, cls: 'nowrap', render: (c) => (c.revenue !== null ? eur(c.revenue) : '–') }] : [])
   ];
   const table = Tabel({ id: 'campagnes', columns, rows: shown, pageSize: 0, empty: 'Geen campagnes in deze periode.', caption: 'Campagnes', minWidth: 1100 });
   const make = () => ({
@@ -146,7 +159,8 @@ export function renderAdvertenties({ data, query, profile }) {
       Uitgaven: Math.round(c.spend * 100) / 100, Weergaven: c.views, Linkklikken: c.clicks,
       'CTR %': c.views ? Math.round((c.clicks / c.views) * 1000) / 10 : null,
       'Kosten per klik': c.clicks ? Math.round((c.spend / c.clicks) * 100) / 100 : null,
-      Conversies: c.pixel ? c.conv : null, 'Kosten per conversie': c.pixel && c.conv ? Math.round((c.spend / c.conv) * 100) / 100 : null
+      Conversies: c.pixel ? c.conv : null, 'Kosten per conversie': c.pixel && c.conv ? Math.round((c.spend / c.conv) * 100) / 100 : null,
+      ...(showRev ? { Opbrengst: c.revenue !== null ? Math.round(c.revenue * 100) / 100 : null } : {})
     })) }]
   });
 
@@ -174,9 +188,10 @@ export function renderAdvertenties({ data, query, profile }) {
   </section>
 
   ${pixel ? '' : '<div role="note" class="note">Er is (nog) geen Meta-pixel of conversiekoppeling op de website gevonden. Conversies en kosten per conversie blijven daarom leeg.</div>'}
-  ${unknown ? `<div role="note" class="note">${unknown} ${unknown === 1 ? 'campagne heeft' : 'campagnes hebben'} geen locatie: de naam begint niet met HG, KBB, BB of HBVP en de gepromote post hoort bij geen bekende pagina. ${unknown === 1 ? 'Die telt' : 'Die tellen'} alleen mee bij “Alle accounts”.</div>` : ''}
+  ${noRevPurchases ? `<div role="note" class="note">Opbrengst: geen bedrag beschikbaar${showRev ? ' voor een deel van de accounts' : ''}. De pixel meldt de aankopen, maar stuurt (bijna) nooit het bedrag mee. Zodra de website dat wel doet, verschijnt de opbrengst hier vanzelf.</div>` : ''}
+  ${unknown ? `<div role="note" class="note">${unknown} ${unknown === 1 ? 'campagne heeft' : 'campagnes hebben'} geen locatie: het advertentieaccount heeft geen locatie, de naam noemt er geen en de gepromote post hoort bij geen bekende pagina. ${unknown === 1 ? 'Die telt' : 'Die tellen'} alleen mee bij “Alle accounts”.</div>` : ''}
 
-  <section aria-label="Kerncijfers advertenties" class="kpi-grid ads">${kpis}</section>
+  <section aria-label="Kerncijfers advertenties" class="kpi-grid ads${showRev ? ' acht' : ''}">${kpis}</section>
   <p class="small muted" style="margin-top:-12px">${p.doorlopend ? 'Doorlopend: elke advertentie telt over zijn eigen looptijd, zonder vast begin of eind.' : `Alleen de dagen in ${esc(p.label)} tellen mee.`}</p>
 
   <section class="grid2 start">
@@ -196,6 +211,6 @@ export function renderAdvertenties({ data, query, profile }) {
     <div class="card-top split" style="align-items:center;border-bottom:1px solid var(--line)"><h2 id="campagnes" style="font-size:18px">Campagnes</h2>
       <div class="frow">${DownloadKnop({ id: 'advertenties', label: 'Download (Excel)', make })}</div></div>
     ${table}
-    <p class="small muted" style="padding:14px 22px;margin:0">Campagnenamen beginnen met de locatie (bijv. “HG – …”), zodat het dashboard ze aan de juiste locatie koppelt.</p>
+    <p class="small muted" style="padding:14px 22px;margin:0">De locatie van een campagne volgt uit het advertentieaccount.</p>
   </section>`;
 }

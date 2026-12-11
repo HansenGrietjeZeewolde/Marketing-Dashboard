@@ -284,3 +284,23 @@ export function bestMoments(posts) {
   }
   return cells.map((row) => row.map((c) => ({ n: c.n, avg: c.n ? c.reach / c.n : null })));
 }
+
+// Advertentieaccounts waarvan de pixel bij aankopen een bruikbaar bedrag meestuurt.
+// Pas dan tonen we opbrengst: een bedrag boven nul op minstens 90% van de dagen met
+// aankopen, en gemiddeld minstens € 1 per aankoop. Anders hoort het bedrag niet bij
+// het aantal aankopen (bijv. € 199 bij 1.693 aankopen) en laten we het weg.
+export const REVENUE_MIN_DAYS = 0.9;
+export const REVENUE_MIN_PER_PURCHASE = 1;
+export function revenueAccounts(adDaily) {
+  const acc = new Map();
+  for (const r of adDaily || []) {
+    const n = Number(r.purchases) || 0;
+    if (!n) continue;
+    const v = Number(r.conversion_value) || 0;
+    const a = acc.get(r.account_id) || acc.set(r.account_id, { days: 0, valued: 0, purchases: 0, value: 0 }).get(r.account_id);
+    a.days++; a.purchases += n; a.value += v;
+    if (v > 0) a.valued++;
+  }
+  return new Set([...acc].filter(([, a]) => a.value > 0 && a.valued >= a.days * REVENUE_MIN_DAYS &&
+    a.value / a.purchases >= REVENUE_MIN_PER_PURCHASE).map(([id]) => id));
+}

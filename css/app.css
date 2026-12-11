@@ -311,6 +311,8 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line)
 .pchip.acc .dot { width: 8px; height: 8px; }
 .adsel { font: inherit; font-size: 14px; color: var(--ink); padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fff; max-width: 460px; cursor: pointer; }
 .kpi-grid.ads { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.kpi-grid.ads.acht { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 900px) { .kpi-grid.ads.acht { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); } }
 .kpi-value.ads { font-size: 28px; line-height: 1.15; }
 .split-row { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 12px; align-items: center; }
 .split-bar { display: flex; height: 22px; border-radius: 6px; overflow: hidden; background: var(--bg-deep); }

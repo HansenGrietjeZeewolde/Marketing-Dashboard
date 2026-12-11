@@ -168,6 +168,9 @@ async function syncStructure(acc: any, token: string) {
     return (pages ?? []).find((p: any) => p.platform === "facebook" && p.external_id === page) ?? null;
   };
 
+  // Terugval voor een account zonder locatie: naam, anders de pagina van de gepromote post.
+  // Heeft het account een locatie (ad_accounts.location_id), dan zet de database-trigger
+  // ad_campaign_manual die erop; een met de hand gekozen locatie blijft staan.
   const { data: known } = await db.from("ad_campaigns").select("id,location_id,location_source").eq("account_id", acc.id);
   const campRows = campaigns.map((c: any) => {
     const old = (known ?? []).find((k: any) => k.id === c.id);

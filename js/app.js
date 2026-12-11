@@ -29,9 +29,9 @@ async function loadData() {
     db.select('ai_summaries', { select: 'month,location_key,screen,bullets,created_at' }),
     db.select('location_members', { select: 'user_id,location_id' }),
     db.select('social_accounts', { select: 'id,location_id,platform,handle,connected,last_synced_at' }),
-    db.select('ad_accounts', { select: 'id,name,currency,has_pixel,has_campaigns,connected,last_synced_at,synced_until' }),
+    db.select('ad_accounts', { select: 'id,name,currency,location_id,has_pixel,has_campaigns,connected,last_synced_at,synced_until' }),
     db.select('ad_campaigns', { select: 'id,account_id,name,objective,status,location_id,location_source,started_at,ended_at' }),
-    db.select('ad_campaign_daily', { select: 'campaign_id,day,spend,impressions,link_clicks,conversions,conversion_value', limit: '100000' })
+    db.select('ad_campaign_daily', { select: 'campaign_id,account_id,day,spend,impressions,link_clicks,conversions,conversion_value,purchases', limit: '100000' })
   ]);
   const allowed = isAdmin ? ['hg', 'kbb', 'hbvp', 'bb'] : members.filter((m) => m.user_id === profile.id).map((m) => m.location_id);
   data = { posts, accountMonthly, summaries, members, accounts, adAccounts, adCampaigns, adDaily, allowed,
