@@ -5,8 +5,8 @@
 // campagnes (+ Excel). Zonder gekoppeld advertentieaccount: lege staat met uitleg.
 // Adres: #/advertenties/alle?periode=doorlopend&acc=hg&camp=<campagne-id>
 // =====================================================================
-import { loc, monthOf, revenueAccounts } from '../data.js';
-import { parsePeriode, PeriodePicker, MON } from '../components/periode.js';
+import { loc, revenueAccounts, periodKpis } from '../data.js';
+import { parsePeriode, PeriodePicker, MON, FIRST_MONTH, monthRange, currentMonth, shortMonth } from '../components/periode.js';
 import { LOCATIE_KLEUR, ZoekKeuze, zoekNorm } from '../components/keuze.js';
 import { ui } from '../components/staat.js';
 import { Tabel } from '../components/tabel.js';
@@ -121,11 +121,17 @@ export function renderAdvertenties({ data, query, profile }) {
   ].join('');
 
   // ---------- organisch tegenover betaald (weergaven per locatie) ----------
+  // Zelfde rekenregel als het Data-overzicht (periodKpis): betaald = weergaven uit de
+  // advertentiedagcijfers in de maand van vertoning (ad_paid_monthly, Facebook + Instagram),
+  // organisch = accounttotaal min dat betaalde deel per maand, minimaal 0.
+  // Doorlopend = alle maanden vanaf het begin van de gegevens.
+  const splitMonths = p.doorlopend ? monthRange(FIRST_MONTH, currentMonth()) : p.months;
+  const splitPeriod = p.doorlopend ? `${shortMonth(FIRST_MONTH)} – ${shortMonth(currentMonth())}` : p.label;
   const splitLocs = acc === 'alle' ? allowed : [acc];
   const split = splitLocs.map((id) => {
-    const org = data.posts.filter((x) => x.location_id === id && (p.doorlopend || (monthOf(x) >= p.van && monthOf(x) <= p.tot)))
-      .reduce((a, x) => a + Math.max(0, (Number(x.views) || 0) - (Number(x.views_paid) || 0)), 0);
-    const paid = camps.filter((c) => c.location_id === id).reduce((a, c) => a + c.views, 0);
+    const kp = (bron) => periodKpis(data.posts, data.accountMonthly, { paid: data.adPaid, location: id, platform: 'samen', months: splitMonths, bron });
+    const o = kp('organisch'), b = kp('advertenties');
+    const org = o.unsplit ? 0 : o.views, paid = b.unsplit ? 0 : b.views;
     const t = org + paid;
     return { id, org, paid, po: t ? (org / t) * 100 : 0, pp: t ? (paid / t) * 100 : 0 };
   });
@@ -133,6 +139,7 @@ export function renderAdvertenties({ data, query, profile }) {
       <span class="b">${esc(loc(s.id).short)}</span>
       <div class="split-bar" role="img" aria-label="${esc(loc(s.id).short)}: ${nl(s.org)} organische en ${nl(s.paid)} betaalde weergaven">
         <div class="org" style="width:${s.po.toFixed(1)}%" title="Organisch: ${nl(s.org)}"></div><div class="paid" style="width:${s.pp.toFixed(1)}%" title="Betaald: ${nl(s.paid)}"></div></div>
+      <span class="split-n"><span class="org-n">${nl(s.org)}</span> · <span class="paid-n">${nl(s.paid)}</span></span>
     </div>`).join('');
 
   // ---------- wat leverde een euro op ----------
@@ -216,7 +223,7 @@ export function renderAdvertenties({ data, query, profile }) {
       <div class="card-head"><h2>Organisch tegenover betaald</h2><span class="small muted">Weergaven per locatie</span></div>
       <div class="legend"><span><span class="sw" style="background:#C8283C"></span>Organisch</span><span><span class="sw" style="background:#F4A27E"></span>Betaald</span></div>
       ${splitHtml}
-      <p class="small muted">Organisch: weergaven van de posts min het betaalde deel. Betaald: weergaven uit de advertenties. Bereik is niet op te tellen: iemand kan beide hebben gezien.</p>
+      <p class="small muted">${esc(splitPeriod)}, Facebook en Instagram samen. Betaald: weergaven uit de advertenties in de maand waarin ze vertoond zijn. Organisch: weergaven van het hele account min dat betaalde deel, per maand en minimaal 0. Dezelfde rekenregel als het Data-overzicht. Bereik is niet op te tellen: iemand kan beide hebben gezien.</p>
     </div>
     <div class="card" style="gap:0">
       <div class="card-head" style="margin-bottom:14px"><h2>Wat leverde een euro op?</h2><span class="small muted">Per doel van de campagne</span></div>
