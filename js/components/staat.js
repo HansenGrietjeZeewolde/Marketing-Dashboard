@@ -10,7 +10,8 @@ export const ui = {
   tabel: {},                                  // per tabel-id: { key, dir, page }
   download: {},                               // per knop-id: () => ({ filename, sheets })
   melding: {},                                // per knop-id: tekst na downloaden
-  zoek: {}                                    // per zoekveld-id: ingetypte tekst
+  zoek: {},                                   // per zoekveld-id: ingetypte tekst
+  keuze: {}                                   // ZoekKeuze: per id open (true) of dicht
 };
 
 export function readHash() {
@@ -55,6 +56,41 @@ export function bindComponents(root, rerender) {
     if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch { /* type=search */ } }
   });
 
+  // ZoekKeuze: openen/sluiten, toetsen, en dicht bij een klik ernaast.
+  const closeKeuze = (id) => { ui.keuze[id] = false; ui.zoek[`keuze-${id}`] = ''; };
+  const focusKeuze = (id) => root.querySelector(`[data-zk="${id}"] .zk-in`)?.focus();
+  root.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-keuze]');
+    const inside = e.target.closest('[data-zk]');
+    for (const id of Object.keys(ui.keuze)) {
+      // Bij een klik op een andere knop of link tekent die actie het scherm opnieuw;
+      // zelf opnieuw tekenen zou die klik hier wegnemen.
+      if (ui.keuze[id] && (!inside || inside.dataset.zk !== id)) { closeKeuze(id); if (!btn && !e.target.closest('button,a,input,select,label')) rerender(); }
+    }
+    if (!btn) return;
+    const id = btn.dataset.keuze;
+    if (ui.keuze[id]) closeKeuze(id); else ui.keuze[id] = true;
+    rerender();
+    if (ui.keuze[id]) focusKeuze(id); else root.querySelector(`[data-keuze="${id}"]`)?.focus();
+  });
+  root.addEventListener('keydown', (e) => {
+    const box = e.target.closest('[data-zk]');
+    if (!box) return;
+    const id = box.dataset.zk;
+    const opts = [...box.querySelectorAll('.zk-opt')];
+    const i = opts.indexOf(document.activeElement);
+    if (e.key === 'Escape' && ui.keuze[id]) {
+      e.preventDefault(); closeKeuze(id); rerender(); root.querySelector(`[data-keuze="${id}"]`)?.focus();
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (!ui.keuze[id]) { ui.keuze[id] = true; rerender(); focusKeuze(id); } else opts[Math.min(opts.length - 1, i + 1)]?.focus();
+    } else if (e.key === 'ArrowUp' && ui.keuze[id]) {
+      e.preventDefault(); if (i <= 0) focusKeuze(id); else opts[i - 1].focus();
+    } else if (e.key === 'Enter' && e.target.classList.contains('zk-in')) {
+      e.preventDefault(); opts[0]?.click();
+    }
+  });
+
   root.addEventListener('click', async (e) => {
     const el = e.target.closest('[data-set],[data-periode],[data-tabel],[data-download]');
     if (!el || el.disabled || !root.contains(el)) return;
@@ -80,6 +116,7 @@ export function bindComponents(root, rerender) {
     if (el.dataset.set) {
       const changes = JSON.parse(el.dataset.set);
       if (el.dataset.sluit) { ui.periode.open = false; ui.periode.pending = false; }
+      if (el.dataset.keuzeDicht) closeKeuze(el.dataset.keuzeDicht);
       if (el.dataset.reset) for (const k of el.dataset.reset.split(',')) if (ui.tabel[k]) ui.tabel[k].page = 0;
       if (!setQuery(changes)) rerender();
       return;

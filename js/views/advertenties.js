@@ -7,7 +7,8 @@
 // =====================================================================
 import { loc, monthOf, revenueAccounts } from '../data.js';
 import { parsePeriode, PeriodePicker, MON } from '../components/periode.js';
-import { LOCATIE_KLEUR } from '../components/keuze.js';
+import { LOCATIE_KLEUR, ZoekKeuze, zoekNorm } from '../components/keuze.js';
+import { ui } from '../components/staat.js';
 import { Tabel } from '../components/tabel.js';
 import { DownloadKnop } from '../components/download.js';
 import { esc, attr, nl } from '../components/opmaak.js';
@@ -88,6 +89,14 @@ export function renderAdvertenties({ data, query, profile }) {
   const camp = visible.some((c) => c.id === query.get('camp')) ? query.get('camp') : 'alle';
   const shown = visible.filter((c) => camp === 'alle' || c.id === camp).sort((a, b) => b.spend - a.spend);
 
+  // ---------- zoeken (campagnenaam, locatie of de naam van een advertentie erin) ----------
+  const adNames = new Map();
+  for (const a of data.adAds || []) if (a.name) (adNames.get(a.campaign_id) || adNames.set(a.campaign_id, []).get(a.campaign_id)).push(a.name);
+  const zoekTekst = (c) => [c.name, c.id, c.location_id ? loc(c.location_id).short : 'Onbekend', ...(adNames.get(c.id) || [])].join(' · ');
+  const tq = zoekNorm(ui.zoek.campagnes || '').trim();
+  // Welke advertentie gaf de treffer, als het niet de campagnenaam zelf was?
+  const viaAd = (c, q) => (q && !zoekNorm(c.name).includes(q) ? (adNames.get(c.id) || []).find((n) => zoekNorm(n).includes(q)) : null);
+
   // ---------- kerncijfers ----------
   const tot = shown.reduce((a, c) => ({ spend: a.spend + c.spend, views: a.views + c.views, clicks: a.clicks + c.clicks, conv: a.conv + c.conv }), { spend: 0, views: 0, clicks: 0, conv: 0 });
   const pixel = accounts.some((a) => a.has_pixel);
@@ -137,7 +146,8 @@ export function renderAdvertenties({ data, query, profile }) {
 
   // ---------- campagnes ----------
   const columns = [
-    { key: 'name', label: 'Campagne', sort: false, render: (c) => `<div class="b">${esc(c.name || c.id)}</div><div class="tiny muted">${esc(c.when)}</div>` },
+    { key: 'name', label: 'Campagne', sort: false, render: (c) => { const ad = viaAd(c, tq);
+      return `<div class="b">${esc(c.name || c.id)}</div><div class="tiny muted">${esc(c.when)}</div>${ad ? `<div class="tiny">Advertentie: ${esc(ad)}</div>` : ''}`; } },
     { key: 'location_id', label: 'Locatie', sort: false, cls: 'nowrap', render: (c) => c.location_id
       ? `<span class="locname"><span class="dot" style="background:${LOCATIE_KLEUR[c.location_id].kleur}" aria-hidden="true"></span>${esc(loc(c.location_id).short)}</span>` : '<span class="muted">Onbekend</span>' },
     { key: 'doel', label: 'Doel', sort: false, render: (c) => esc(DOEL_LABEL[doelOf(c)]) },
@@ -150,11 +160,12 @@ export function renderAdvertenties({ data, query, profile }) {
     { key: 'cpa', label: 'Kosten per conversie', num: true, sort: false, cls: 'nowrap', render: (c) => (c.pixel && c.conv ? eur(c.spend / c.conv) : '–') },
     ...(showRev ? [{ key: 'revenue', label: 'Opbrengst', num: true, sort: false, cls: 'nowrap', render: (c) => (c.revenue !== null ? eur(c.revenue) : '–') }] : [])
   ];
-  const table = Tabel({ id: 'campagnes', columns, rows: shown, pageSize: 0, empty: 'Geen campagnes in deze periode.', caption: 'Campagnes', minWidth: 1100 });
+  const listed = tq ? shown.filter((c) => zoekNorm(zoekTekst(c)).includes(tq)) : shown;
+  const table = Tabel({ id: 'campagnes', columns, rows: listed, pageSize: 0, empty: tq ? 'Geen campagne of advertentie gevonden met deze zoektekst.' : 'Geen campagnes in deze periode.', caption: 'Campagnes', minWidth: 1100 });
   const make = () => ({
     filename: `advertenties ${p.label}.xlsx`,
-    melding: `Gedownload: ${shown.length} campagnes (Excel).`,
-    sheets: [{ name: 'Campagnes', rows: shown.map((c) => ({
+    melding: `Gedownload: ${listed.length} campagnes (Excel).`,
+    sheets: [{ name: 'Campagnes', rows: listed.map((c) => ({
       Campagne: c.name, Looptijd: c.when, Locatie: c.location_id ? loc(c.location_id).name : 'Onbekend', Doel: DOEL_LABEL[doelOf(c)],
       Uitgaven: Math.round(c.spend * 100) / 100, Weergaven: c.views, Linkklikken: c.clicks,
       'CTR %': c.views ? Math.round((c.clicks / c.views) * 1000) / 10 : null,
@@ -171,8 +182,15 @@ export function renderAdvertenties({ data, query, profile }) {
     return `<button type="button" class="pchip acc${on ? ' on' : ''}" aria-pressed="${on}" data-set="${attr({ acc: id === 'alle' ? null : id, camp: null })}">${dot}${esc(label)}</button>`;
   };
   const accChips = [accChip('alle', 'Alle accounts'), ...allowed.map((id) => accChip(id, loc(id).short))].join('');
-  const opts = [`<option value="alle">Alle advertenties (${visible.length})</option>`,
-    ...visible.map((c) => `<option value="${esc(c.id)}"${camp === c.id ? ' selected' : ''}>${esc(c.name || c.id)} · ${esc(c.location_id ? loc(c.location_id).short : 'Onbekend')}</option>`)].join('');
+  const kq = zoekNorm(ui.zoek['keuze-adsel'] || '').trim();
+  const keuze = ZoekKeuze({ id: 'adsel', label: 'Advertentie', key: 'camp', current: camp, reset: 'campagnes',
+    open: Boolean(ui.keuze.adsel), query: ui.zoek['keuze-adsel'] || '', placeholder: 'Typ een paar letters van een campagne of advertentie',
+    options: [{ value: 'alle', label: `Alle advertenties (${visible.length})`, zoek: 'alle advertenties' },
+      ...[...visible].sort((a, b) => b.spend - a.spend).map((c) => {
+        const ad = viaAd(c, kq);
+        return { value: c.id, label: `${c.name || c.id} · ${c.location_id ? loc(c.location_id).short : 'Onbekend'}`, zoek: zoekTekst(c),
+          sub: ad ? `Advertentie: ${ad}` : c.when };
+      })] });
   const subtitle = `${acc === 'alle' ? 'Alle advertentieaccounts' : loc(acc).short} · ${p.doorlopend ? 'hele looptijd per advertentie' : p.label} · ${shown.length} ${shown.length === 1 ? 'advertentie' : 'advertenties'} · Meta-advertenties op Facebook en Instagram`;
   const unknown = camps.filter((c) => !c.location_id && c.active).length;
 
@@ -183,8 +201,7 @@ export function renderAdvertenties({ data, query, profile }) {
     ${PeriodePicker(p, { doorlopend: true })}
     <div class="p-row" style="align-items:start"><span class="p-rowlabel" style="padding-top:7px">Account</span>
       <div class="p-chips" role="group" aria-label="Advertentieaccount" style="gap:8px">${accChips}</div></div>
-    <div class="p-row"><label for="adsel" class="p-rowlabel">Advertentie</label>
-      <select id="adsel" class="adsel" data-select="camp">${opts}</select></div>
+    <div class="p-row"><label for="adsel" class="p-rowlabel">Advertentie</label>${keuze}</div>
   </section>
 
   ${pixel ? '' : '<div role="note" class="note">Er is (nog) geen Meta-pixel of conversiekoppeling op de website gevonden. Conversies en kosten per conversie blijven daarom leeg.</div>'}
@@ -208,8 +225,12 @@ export function renderAdvertenties({ data, query, profile }) {
   </section>
 
   <section class="card flush" aria-labelledby="campagnes">
-    <div class="card-top split" style="align-items:center;border-bottom:1px solid var(--line)"><h2 id="campagnes" style="font-size:18px">Campagnes</h2>
-      <div class="frow">${DownloadKnop({ id: 'advertenties', label: 'Download (Excel)', make })}</div></div>
+    <div class="card-top" style="border-bottom:1px solid var(--line)">
+      <div class="frow"><h2 id="campagnes" style="font-size:18px;margin-right:auto">Campagnes${tq ? ` <span class="small muted" style="font-weight:400">· ${listed.length} van ${shown.length}</span>` : ''}</h2>
+        <div class="searchbox"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B5E7A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+          <input type="search" data-zoek="campagnes" data-reset="campagnes" value="${esc(ui.zoek.campagnes || '')}" aria-label="Zoeken in campagnes" placeholder="Zoek op campagne, advertentie of locatie"></div>
+        ${DownloadKnop({ id: 'advertenties', label: 'Download (Excel)', make })}
+      </div></div>
     ${table}
     <p class="small muted" style="padding:14px 22px;margin:0">De locatie van een campagne volgt uit het advertentieaccount.</p>
   </section>`;

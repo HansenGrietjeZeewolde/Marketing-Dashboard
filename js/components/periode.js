@@ -8,6 +8,7 @@ import { ui } from './staat.js';
 
 export const FIRST_MONTH = '2025-01';
 export const MON = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+export const MAAND = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 
 const idx = (m) => { const [y, mo] = m.split('-').map(Number); return y * 12 + mo - 1; };
 const fromIdx = (i) => `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`;

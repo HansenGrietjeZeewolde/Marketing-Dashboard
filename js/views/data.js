@@ -5,10 +5,10 @@
 // Rekenwerk staat in data.js; hier alleen de weergave.
 // =====================================================================
 import {
-  loc, followers, comparableKpis, periodKpis, postsIn, monthlyReach, followerSeries,
+  loc, followers, comparableKpis, comparableFollowers, firstFollowerMonth, periodKpis, postsIn, monthlyReach, followerSeries,
   bestMoments, WEEKDAYS, SLOTS, byType, TYPE_PLURAL, PLATFORM_LABEL, BASIS_LABEL, autoInsights
 } from '../data.js';
-import { parsePeriode, PeriodePicker, FIRST_MONTH, MON, monthRange, addMonths, currentMonth, shortMonth } from '../components/periode.js';
+import { parsePeriode, PeriodePicker, FIRST_MONTH, MON, MAAND, monthRange, addMonths, currentMonth, shortMonth } from '../components/periode.js';
 import { LocatieChips, Segment } from '../components/keuze.js';
 import { KpiKaart } from '../components/kpi.js';
 import { Staafgrafiek, Lijngrafiek } from '../components/grafiek.js';
@@ -17,6 +17,8 @@ import { esc, nl, pct, deltaPct, deltaAbs, deltaPt, badge } from '../components/
 
 const ORDER = ['hg', 'kbb', 'bb', 'hbvp'];   // volgorde zoals in het ontwerp
 const C_MAIN = '#C8283C', C_CMP = '#F4A27E', C_REST = '#D8D0E6';
+// Verloop volgers bij "Beide": een lijn per platform; het vorige jaar gestippeld en lichter.
+const C_PLAT = { facebook: ['#2F6FB0', '#9DBCE0'], instagram: ['#A63D8C', '#DDA8D0'] };
 const BRON = [['alle', 'Organisch + advertenties'], ['organisch', 'Organisch'], ['advertenties', 'Advertenties']];
 
 export function readDataState(query) {
@@ -38,7 +40,9 @@ export function renderData({ data, location, query }) {
   const kc = p.cmpOn ? periodKpis(data.posts, data.accountMonthly, { ...sel, months: p.cmonths, bron }) : null;
   const cmp = kc ? comparableKpis(k, kc) : null;
   const fol = followers(data.accountMonthly, { ...sel, month: p.tot });
-  const folC = p.cmpOn ? followers(data.accountMonthly, { ...sel, month: p.ctot }) : null;
+  // Vergelijking volgers: alleen accounts met een stand in beide maanden.
+  const folC = p.cmpOn ? comparableFollowers(data.accountMonthly, { ...sel, month: p.tot, cmpMonth: p.ctot }) : null;
+  const platNames = (list) => list.map((x) => PLATFORM_LABEL[x]).join(' en ');
   const unk = k.unsplit;
   const cmpLbl = p.cmpOn ? p.cmpLabel + (cmp?.partial ? ' (deels)' : '') : '';
   const cv = (m) => (cmp && cmp.any ? cmp.p[m] : null);
@@ -46,12 +50,13 @@ export function renderData({ data, location, query }) {
   const folNote = [
     platform === 'samen' && fol.missingPlatforms.length ? `Zonder ${fol.missingPlatforms.map((x) => PLATFORM_LABEL[x]).join(' en ')} (nog geen stand)` : '',
     fol.estimated ? 'teruggerekend vanaf vandaag' : '',
+    folC?.partial ? `vergelijking alleen ${platform === 'samen' && folC.platforms.length === 1 ? platNames(folC.platforms) : 'accounts met een stand in beide maanden'}` : '',
     fol.total !== null ? `eind ${shortMonth(p.tot)}` : 'Komt binnen via de Meta-koppeling'
   ].filter(Boolean).join(' · ');
   const reachNote = p.months.length > 1 ? 'Som van de maanden' : BASIS_LABEL[k.basis];
   const kpis = [
-    KpiKaart({ label: 'Volgers', value: nl(fol.total), cmpLabel: p.cmpOn ? shortMonth(p.ctot) : '', cmpValue: nl(folC?.total),
-      delta: folC && fol.missingPlatforms.join() === folC.missingPlatforms.join() ? deltaAbs(fol.total, folC.total) : { text: '', dir: 'none' }, note: folNote }),
+    KpiKaart({ label: 'Volgers', value: nl(fol.total), cmpLabel: p.cmpOn ? shortMonth(p.ctot) + (folC?.partial ? ' (deels)' : '') : '', cmpValue: nl(folC?.p),
+      delta: folC?.any ? deltaAbs(folC.c, folC.p) : { text: '', dir: 'none' }, note: folNote }),
     KpiKaart({ label: 'Weergaven', value: unk ? '–' : nl(k.views), cmpLabel: cmpLbl, cmpValue: unk ? '–' : nl(cv('views')), delta: unk ? {} : dd('views'), note: `${nl(k.posts)} posts` }),
     KpiKaart({ label: 'Bereik', value: nl(k.reach), cmpLabel: cmpLbl, cmpValue: nl(cv('reach')), delta: dd('reach'), note: bron === 'alle' ? reachNote : 'Totaal: Meta kan bereik niet splitsen' }),
     KpiKaart({ label: 'Interacties', value: unk ? '–' : nl(k.interactions), cmpLabel: cmpLbl, cmpValue: unk ? '–' : nl(cv('interactions')), delta: unk ? {} : dd('interactions'), note: 'Likes, reacties, gedeeld, opgeslagen' }),
@@ -64,11 +69,9 @@ export function renderData({ data, location, query }) {
   const reach = monthlyReach(data.posts, data.accountMonthly, { ...sel, months: barMonths });
   const inMain = (m) => m >= p.van && m <= p.tot;
   const inCmp = (m) => p.cmpOn && m >= p.cvan && m <= p.ctot;
-  const kfmt = (v) => (v >= 1000 ? `${Math.round(v / 1000)}k` : nl(v));
   const bars = barMonths.map((m, i) => ({
     value: reach[i], color: inMain(m) ? C_MAIN : inCmp(m) ? C_CMP : C_REST,
-    label: (inMain(m) || inCmp(m)) && reach[i] ? kfmt(reach[i]) : '',
-    name: MON[Number(m.slice(5)) - 1].slice(0, 1), title: `${shortMonth(m)}: ${nl(reach[i])}`
+    name: MON[Number(m.slice(5)) - 1].slice(0, 1), title: `${shortMonth(m)}: ${nl(reach[i])} bereik`
   }));
   const groups = [...new Set(barMonths.map((m) => m.slice(0, 4)))].map((y) => ({ label: y, span: barMonths.filter((m) => m.startsWith(y)).length }));
   const range = (pred) => { const v = barMonths.map((m, i) => (pred(m) ? reach[i] : null)).filter((x) => x !== null); return { t: v.reduce((a, b) => a + b, 0), n: v.length }; };
@@ -89,16 +92,34 @@ export function renderData({ data, location, query }) {
   const f2 = followerSeries(data.accountMonthly, { ...sel, months: ym(y2) }).map((v, i) => (ym(y2)[i] <= now ? v : null));
   const refMonth = p.tot.startsWith(String(y2)) ? p.tot : now;
   const ri = Number(refMonth.slice(5)) - 1;
-  const folDiff = f2[ri] !== null && f1[ri] !== null ? f2[ri] - f1[ri] : null;
-  const folSentence = folDiff !== null
-    ? `${MON[ri][0].toUpperCase()}${MON[ri].slice(1)} ${y2} tegenover ${MON[ri]} ${y1}: ${folDiff >= 0 ? '+' : '−'}${nl(Math.abs(folDiff))} volgers (${deltaPct(f2[ri], f1[ri]).text}). `
+  // Verschil per maand: alleen accounts die in beide jaren een stand hebben.
+  const yoy = MON.map((_, i) => comparableFollowers(data.accountMonthly, { ...sel, month: ym(y2)[i], cmpMonth: ym(y1)[i] }));
+  const only = (c) => (c.partial ? (platform === 'samen' && c.platforms.length === 1 ? ` (alleen ${platNames(c.platforms)})` : ' (deels)') : '');
+  const r = yoy[ri];
+  const folSentence = r.any && f2[ri] !== null
+    ? `${MAAND[ri][0].toUpperCase()}${MAAND[ri].slice(1)} ${y2} tegenover ${MAAND[ri]} ${y1}${only(r)}: ${r.c - r.p >= 0 ? '+' : '−'}${nl(Math.abs(r.c - r.p))} volgers (${deltaPct(r.c, r.p).text}). `
     : '';
   const folRows = MON.map((mName, i) => {
-    const a = f1[i], b = f2[i];
-    const d = a !== null && b !== null ? deltaAbs(b, a).text : '–';
-    const g = a !== null && b !== null ? deltaPct(b, a).text : '–';
-    return `<tr><td class="b">${mName}</td><td class="r">${nl(a)}</td><td class="r b">${nl(b)}</td><td class="r muted">${d}</td><td class="r muted">${g}</td></tr>`;
+    const a = f1[i], b = f2[i], c = yoy[i];
+    const ok = c.any && b !== null;
+    const d = ok ? deltaAbs(c.c, c.p).text : '–';
+    const g = ok ? deltaPct(c.c, c.p).text : '–';
+    return `<tr><td class="b">${mName}</td><td class="r">${nl(a)}</td><td class="r b">${nl(b)}</td><td class="r muted">${d}${ok && c.partial ? '*' : ''}</td><td class="r muted">${g}</td></tr>`;
   }).join('');
+  const folStar = yoy.some((c, i) => c.any && c.partial && f2[i] !== null);
+  // Lijnen: bij "Beide" per platform, anders per jaar.
+  const platsShown = platform === 'samen' ? ['facebook', 'instagram'] : [platform];
+  const firstSeen = Object.fromEntries(platsShown.map((pl) => [pl, firstFollowerMonth(data.accountMonthly, { location, platform: pl })]));
+  const lateNote = platsShown.filter((pl) => firstSeen[pl] && firstSeen[pl] > `${y1}-01`)
+    .map((pl) => `${PLATFORM_LABEL[pl]}-volgers zijn bekend vanaf ${MAAND[Number(firstSeen[pl].slice(5)) - 1]} ${firstSeen[pl].slice(0, 4)}.`).join(' ');
+  const folSeries = platform === 'samen'
+    ? platsShown.flatMap((pl) => [y1, y2].map((y) => {
+      const ms = ym(y);
+      const values = followerSeries(data.accountMonthly, { location, platform: pl, months: ms }).map((v, i) => (ms[i] <= now ? v : null));
+      return { name: `${PLATFORM_LABEL[pl]} ${y}`, color: C_PLAT[pl][y === y2 ? 0 : 1], dash: y === y1, values };
+    })).filter((x) => x.values.some((v) => v !== null))
+    : [{ name: String(y1), color: C_CMP, values: f1 }, { name: String(y2), color: C_MAIN, values: f2 }];
+  const folLegend = folSeries.map((x) => `<span><span class="ln${x.dash ? ' dash' : ''}" style="${x.dash ? `border-color:${x.color}` : `background:${x.color}`}"></span>${esc(x.name)}</span>`).join('');
   const scopeText = `${platform === 'samen' ? 'Facebook en Instagram' : PLATFORM_LABEL[platform]}, ${location === 'alle' ? `${allowed.length} locaties` : loc(location).short}`;
 
   // ---------- per locatie ----------
@@ -163,7 +184,7 @@ export function renderData({ data, location, query }) {
       melding: `Gedownload: data-overzicht ${p.label} (Excel).`,
       sheets: [
         { name: 'Kerncijfers', rows: [
-          kRow('Volgers', fol.total, folC?.total ?? null), kRow('Weergaven', unk ? null : k.views, unk ? null : cv('views')),
+          kRow('Volgers', fol.total, folC?.p ?? null), kRow('Weergaven', unk ? null : k.views, unk ? null : cv('views')),
           kRow('Bereik', k.reach, cv('reach')), kRow('Interacties', unk ? null : k.interactions, unk ? null : cv('interactions')),
           kRow('Engagement rate %', unk || k.er === null ? null : Math.round(k.er * 10000) / 100, unk || cv('er') === null ? null : Math.round(cv('er') * 10000) / 100),
           { Cijfer: `Filters: ${location === 'alle' ? 'alle locaties' : loc(location).name} · ${platform === 'samen' ? 'Facebook en Instagram' : PLATFORM_LABEL[platform]} · ${BRON.find(([b]) => b === bron)[1]}` }
@@ -177,8 +198,8 @@ export function renderData({ data, location, query }) {
 
   // ---------- melding bron ----------
   const srcNote = bron === 'alle' ? '' : `<div role="note" class="note">${esc(bron === 'organisch'
-    ? 'Alleen organisch: weergaven, interacties en posts zonder advertenties. Bereik kan Meta niet splitsen, dat blijft het totaal.'
-    : 'Alleen advertenties: betaalde weergaven, interacties en advertentieposts. Bereik kan Meta niet splitsen, dat blijft het totaal. Uitgaven en kosten staan op het tabblad Advertenties.')}${unk
+    ? 'Organisch: weergaven en interacties van het hele account min het betaalde deel, zodat organisch en advertenties samen precies het totaal zijn. Posts: zonder advertenties. Volgers en bereik kan Meta niet splitsen, die blijven het totaal.'
+    : 'Advertenties: de betaalde weergaven en interacties, en de advertentieposts. Volgers en bereik kan Meta niet splitsen, die blijven het totaal. Uitgaven en kosten staan op het tabblad Advertenties.')}${unk
     ? ' De splitsing organisch/betaald is nog niet opgehaald; weergaven en interacties staan daarom op “–” tot de nieuwe ophaalronde draait.' : ''}</div>`;
 
   return `
@@ -204,9 +225,10 @@ export function renderData({ data, location, query }) {
     </div>
     <div class="card">
       <div class="card-head"><h2>Verloop volgers</h2><span class="small muted">${esc(scopeText)} · eind van de maand</span></div>
-      <div class="legend"><span><span class="ln" style="background:${C_CMP}"></span>${y1}</span><span><span class="ln" style="background:${C_MAIN}"></span>${y2}</span></div>
-      ${Lijngrafiek({ series: [{ name: String(y1), color: C_CMP, values: f1 }, { name: String(y2), color: C_MAIN, values: f2 }], xLabels: MON, ariaLabel: `Volgers per maand in ${y1} en ${y2}` })}
-      <p class="small muted">${esc(folSentence)}Dit overzicht toont altijd ${y1} en ${y2} en volgt platform en locaties, niet de periode.</p>
+      <div class="legend">${folLegend}</div>
+      ${Lijngrafiek({ series: folSeries, xLabels: MON, ariaLabel: `Volgers per maand in ${y1} en ${y2}${platform === 'samen' ? ', Facebook en Instagram apart' : ''}` })}
+      ${lateNote ? `<p class="small" style="margin:0"><b>${esc(lateNote)}</b></p>` : ''}
+      <p class="small muted">${esc(folSentence)}Dit overzicht toont altijd ${y1} en ${y2} en volgt platform en locaties, niet de periode.${folStar ? ' * Verschil alleen over accounts die in beide jaren een stand hebben.' : ''}</p>
       <div class="scrollbox"><table class="dtable small-t">
         <thead><tr><th>Maand</th><th class="r">${y1}</th><th class="r">${y2}</th><th class="r">Verschil</th><th class="r">Groei %</th></tr></thead>
         <tbody>${folRows}</tbody></table></div>

@@ -48,7 +48,7 @@ function render() {
 
     <section class="grid2">
       <div class="card"><div class="card-head"><h2>Staafgrafiek</h2></div>
-        ${Staafgrafiek({ ariaLabel: 'Voorbeeld', bars: months.map((m, i) => ({ value: reach[i], color: inMain(m) ? '#C8283C' : inCmp(m) ? '#F4A27E' : '#D8D0E6', label: inMain(m) || inCmp(m) ? Math.round(reach[i] / 1000) + 'k' : '', name: MON[+m.slice(5) - 1][0], title: `${shortMonth(m)}: ${nl(reach[i])}` })),
+        ${Staafgrafiek({ ariaLabel: 'Voorbeeld', bars: months.map((m, i) => ({ value: reach[i], color: inMain(m) ? '#C8283C' : inCmp(m) ? '#F4A27E' : '#D8D0E6', name: MON[+m.slice(5) - 1][0], title: `${shortMonth(m)}: ${nl(reach[i])}` })),
           groups: [...new Set(months.map((m) => m.slice(0, 4)))].map((y) => ({ label: y, span: months.filter((m) => m.startsWith(y)).length })) })}</div>
       <div class="card"><div class="card-head"><h2>Lijngrafiek (met getallen bij de punten)</h2></div>
         ${Lijngrafiek({ ariaLabel: 'Voorbeeld', xLabels: MON, pointLabels: true, series: [{ name: '2025', color: '#F4A27E', values: MON.map((_, i) => 90000 + i * 700) }, { name: '2026', color: '#C8283C', values: MON.map((_, i) => (i < 11 ? 98000 + i * 600 : null)) }] })}</div>

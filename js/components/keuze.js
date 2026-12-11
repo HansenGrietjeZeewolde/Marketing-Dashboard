@@ -1,12 +1,13 @@
 // Keuzeknoppen: LocatieChips en Segment.
 import { esc, attr } from './opmaak.js';
 
-// Locaties met hun kleur en de tekstkleur die op die kleur leesbaar is.
+// Locaties met hun kleur, de tekstkleur die op die kleur leesbaar is, en een iets
+// donkerdere tint voor tekst in de locatiekleur op een lichte ondergrond (contrast ≥ 4,5).
 export const LOCATIE_KLEUR = {
-  hg: { kleur: '#E41C2D', tekst: '#FFFFFF' },
-  kbb: { kleur: '#D99A1F', tekst: '#2B1E3F' },
-  hbvp: { kleur: '#3F7A46', tekst: '#FFFFFF' },
-  bb: { kleur: '#6B4596', tekst: '#FFFFFF' }
+  hg: { kleur: '#E41C2D', tekst: '#FFFFFF', opLicht: '#C4101F' },
+  kbb: { kleur: '#D99A1F', tekst: '#2B1E3F', opLicht: '#8A5C07' },
+  hbvp: { kleur: '#3F7A46', tekst: '#FFFFFF', opLicht: '#356B3C' },
+  bb: { kleur: '#6B4596', tekst: '#FFFFFF', opLicht: '#6B4596' }
 };
 
 // locations: [{ id, short }]; current: 'alle' of een id. key: URL-parameter
@@ -46,4 +47,28 @@ export function LocatieMulti({ locations, selected, key = 'loc', reset = '' }) {
     return `<button type="button" class="lchip" style="${style}" aria-pressed="${on}" data-set="${attr({ [key]: val(next), '@plaats': 'alle' })}"${r}><span class="dot" style="background:${on ? k.tekst : k.kleur}" aria-hidden="true"></span>${esc(l.short)}</button>`;
   }).join('');
   return `<div class="lchips" role="group" aria-label="Locatie">${locations.length > 1 ? allBtn : ''}${btns}</div>`;
+}
+
+// Keuzelijst met zoeken: knop met de huidige keuze; na openklikken een zoekveld en de
+// lijst. Typen filtert, Enter kiest de eerste, Esc sluit, pijltjes lopen door de lijst.
+// De keuze komt in de URL onder `key` ("alle" = weg); open/dicht en de zoektekst staan in ui.
+// options: [{ value, label, sub (extra regel), zoek (doorzoekbare tekst) }]
+export const zoekNorm = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+export function ZoekKeuze({ id, label, key, options, current, open, query = '', placeholder = 'Typ om te zoeken', reset = '' }) {
+  const cur = options.find((o) => o.value === current) || options[0];
+  const q = zoekNorm(query).trim();
+  const hits = q ? options.filter((o) => zoekNorm(o.zoek ?? o.label).includes(q)) : options;
+  const r = reset ? ` data-reset="${esc(reset)}"` : '';
+  const list = hits.length ? hits.map((o) => `<li role="none"><button type="button" role="option" class="zk-opt${o.value === cur.value ? ' on' : ''}" aria-selected="${o.value === cur.value}"
+      data-set="${attr({ [key]: o.value === 'alle' ? null : o.value })}" data-keuze-dicht="${esc(id)}"${r}>
+      <span class="zk-l">${esc(o.label)}</span>${o.sub ? `<span class="zk-s">${esc(o.sub)}</span>` : ''}</button></li>`).join('')
+    : '<li class="zk-none">Niets gevonden</li>';
+  return `<div class="zk${open ? ' open' : ''}" data-zk="${esc(id)}">
+    <button type="button" class="adsel zk-btn" id="${esc(id)}" aria-haspopup="listbox" aria-expanded="${open}" data-keuze="${esc(id)}" aria-label="${esc(label)}: ${esc(cur.label)}">
+      <span class="zk-cur">${esc(cur.label)}</span><span class="zk-chev" aria-hidden="true">▾</span></button>
+    ${open ? `<div class="zk-pop">
+      <input type="search" class="zk-in" data-zoek="keuze-${esc(id)}" value="${esc(query)}" placeholder="${esc(placeholder)}" aria-label="Zoeken in ${esc(label)}" autocomplete="off">
+      <ul role="listbox" aria-label="${esc(label)}">${list}</ul>
+      <p class="zk-n" role="status">${q ? `${hits.length} van ${options.length}` : `${options.length} keuzes`}</p></div>` : ''}
+  </div>`;
 }

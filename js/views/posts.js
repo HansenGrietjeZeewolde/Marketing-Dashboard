@@ -61,19 +61,20 @@ export function renderPosts({ data, location, query }) {
   const val = (p) => Number(p[s.rang]) || 0;
   const ranked = base.filter((p) => p[s.rang] !== null && p[s.rang] !== undefined).sort((a, b) => val(b) - val(a));
   const n3 = Math.min(3, ranked.length);
-  const item = (p, i, color) => `<div class="top-item">
-      <span class="rk-n" style="color:${color}">${i + 1}</span>
+  // Rangnummer in een neutraal blokje, in de kleur van de locatie van de post.
+  const item = (p, i) => `<div class="top-item">
+      <span class="rk-n" style="color:${LOCATIE_KLEUR[p.location_id]?.opLicht || 'var(--ink)'}" title="${esc(loc(p.location_id).short)}">${i + 1}</span>
       <div class="thumbbox" aria-hidden="true">${esc(TYPE_LABEL[p.media_type] || '')}${p.thumbnail_url ? `<img src="${esc(p.thumbnail_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</div>
       <div style="min-width:0;display:flex;flex-direction:column;gap:3px">
         <span class="meta">${adTag(p)}${esc(loc(p.location_id).short)} · ${PLATFORM_LABEL[p.platform]} · ${esc(dateText(p))}</span>
         ${capLink(p, 'cap')}
         <span class="nums"><b>${nl(p.reach)}</b> bereik · ${nl(p.views)} weergaven · ${nl(p.interactions)} interacties</span>
       </div></div>`;
-  const list = (title, color, items) => `<div class="card toplist">
-      <h2><span class="sq" style="background:${color}" aria-hidden="true"></span>${esc(title)}</h2>
-      ${items.length ? items.map((p, i) => item(p, i, color)).join('') : '<p class="small muted">Geen posts met deze filters.</p>'}</div>`;
-  const lists = list(`Top ${n3} beste posts · ${s.p.label}`, '#2F7A3E', ranked.slice(0, n3)) +
-    list(`Top ${n3} slechtste posts · ${s.p.label}`, '#C8283C', ranked.length > 3 ? ranked.slice(-3).reverse() : []);
+  const list = (title, items) => `<div class="card toplist">
+      <h2>${esc(title)}</h2>
+      ${items.length ? items.map((p, i) => item(p, i)).join('') : '<p class="small muted">Geen posts met deze filters.</p>'}</div>`;
+  const lists = list(`Beste ${n3} posts · ${s.p.label}`, ranked.slice(0, n3)) +
+    list(`Slechtste ${n3} posts · ${s.p.label}`, ranked.length > 3 ? ranked.slice(-3).reverse() : []);
 
   // ---------- alle posts ----------
   const q = (ui.zoek.posts || '').toLowerCase().trim();

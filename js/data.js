@@ -227,17 +227,14 @@ export function autoInsights({ posts, prevPosts, location, screen }) {
 // Is de splitsing organisch/betaald al opgehaald? (views_paid komt uit de advertentiecijfers)
 export const hasSourceSplit = (posts) => posts.some((p) => p.views_paid !== null && p.views_paid !== undefined);
 const paidOf = (p, k) => Number(p[`${k}_paid`]) || 0;
-function sourceValue(p, k, bron) {
-  if (bron === 'advertenties') return paidOf(p, k);
-  return Math.max(0, (Number(p[k]) || 0) - paidOf(p, k));
-}
 // Een post telt als advertentie zodra hij (ook) gepromoot is of alleen als advertentie bestaat.
 export const inSource = (p, bron) => bron === 'alle' || (bron === 'organisch' ? !p.is_ad : Boolean(p.is_ad));
 
 // Kerncijfers over een reeks maanden: de som van de maanden (per maand het hele
-// account als Meta dat levert, anders opgeteld per post). Bij "organisch" of
-// "advertenties" komen weergaven en interacties uit de gesplitste postcijfers;
-// bereik kan Meta niet splitsen en blijft het totaal.
+// account als Meta dat levert, anders opgeteld per post). Bij "advertenties" tellen
+// de betaalde weergaven en interacties van de posts; "organisch" is het totaal min
+// dat betaalde deel. Zo is organisch + advertenties altijd precies het totaal.
+// Bereik (en volgers) kan Meta niet splitsen: dat blijft het totaal.
 export function periodKpis(posts, accountMonthly, { location = 'alle', platform = 'samen', months, bron = 'alle' }) {
   const parts = [];
   const split = bron !== 'alle';
@@ -246,10 +243,12 @@ export function periodKpis(posts, accountMonthly, { location = 'alle', platform 
     for (const part of monthKpis(posts, accountMonthly, { location, month, platform }).parts) {
       if (!split) { parts.push(part); continue; }
       const ps = postsOf(posts, part.location_id, part.platform, month);
+      // Betaald deel, nooit meer dan het totaal (dan zou organisch negatief worden).
+      const paid = (k) => (canSplit ? Math.min(part[k], ps.reduce((a, p) => a + paidOf(p, k), 0)) : 0);
+      const pv = paid('views'), pi = paid('interactions');
       parts.push({ ...part, posts: ps.filter((p) => inSource(p, bron)).length,
-        views: canSplit ? sum(ps.map((p) => ({ v: sourceValue(p, 'views', bron) })), 'v') : 0,
-        interactions: canSplit ? sum(ps.map((p) => ({ v: sourceValue(p, 'interactions', bron) })), 'v') : 0,
-        src: { ...part.src, views: 'posts', interactions: 'posts' } });
+        views: bron === 'advertenties' ? pv : part.views - pv,
+        interactions: bron === 'advertenties' ? pi : part.interactions - pi });
     }
   }
   const k = kpiSum(parts);
@@ -267,6 +266,29 @@ export function postsIn(posts, { location = 'alle', platform = 'samen', months, 
 // Bereik per maand (zelfde basis als de kerncijfers van één maand).
 export const monthlyReach = (posts, accountMonthly, { location, platform, months }) =>
   months.map((month) => monthKpis(posts, accountMonthly, { location, month, platform }).reach);
+
+// Volgers in twee maanden vergelijken: alleen accounts (locatie + platform) die in
+// beide maanden een stand hebben. Anders lijkt een account dat later bekend werd
+// (bijv. Instagram vanaf november 2026) een grote groei.
+export function comparableFollowers(accountMonthly, { location = 'alle', platform = 'samen', month, cmpMonth }) {
+  const stand = (m) => new Map(accountMonthly.filter((r) => (location === 'alle' || r.location_id === location) &&
+    (platform === 'samen' || r.platform === platform) && r.month.slice(0, 7) === m &&
+    r.followers_end !== null && r.followers_end !== undefined).map((r) => [`${r.location_id}|${r.platform}`, Number(r.followers_end)]));
+  const a = stand(month), b = stand(cmpMonth);
+  const both = [...a.keys()].filter((k) => b.has(k));
+  const all = new Set([...a.keys(), ...b.keys()]);
+  const tot = (m) => both.reduce((x, k) => x + m.get(k), 0);
+  return { any: both.length > 0, partial: both.length > 0 && both.length < all.size,
+    c: both.length ? tot(a) : null, p: both.length ? tot(b) : null,
+    platforms: PLATFORMS.filter((pl) => both.some((k) => k.endsWith(`|${pl}`))) };
+}
+
+// Eerste maand met een volgersstand per platform (binnen locatie), of null.
+export function firstFollowerMonth(accountMonthly, { location = 'alle', platform }) {
+  const ms = accountMonthly.filter((r) => (location === 'alle' || r.location_id === location) && r.platform === platform &&
+    r.followers_end !== null && r.followers_end !== undefined).map((r) => r.month.slice(0, 7)).sort();
+  return ms[0] || null;
+}
 
 // Volgers aan het eind van elke maand (null als er geen stand is).
 export const followerSeries = (accountMonthly, { location, platform, months }) =>
