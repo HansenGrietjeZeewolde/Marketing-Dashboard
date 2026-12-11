@@ -36,8 +36,8 @@ export function renderData({ data, location, query }) {
   const sel = { location, platform };
 
   // ---------- kerncijfers ----------
-  const k = periodKpis(data.posts, data.accountMonthly, { ...sel, months: p.months, bron });
-  const kc = p.cmpOn ? periodKpis(data.posts, data.accountMonthly, { ...sel, months: p.cmonths, bron }) : null;
+  const k = periodKpis(data.posts, data.accountMonthly, { paid: data.adPaid, ...sel, months: p.months, bron });
+  const kc = p.cmpOn ? periodKpis(data.posts, data.accountMonthly, { paid: data.adPaid, ...sel, months: p.cmonths, bron }) : null;
   const cmp = kc ? comparableKpis(k, kc) : null;
   const fol = followers(data.accountMonthly, { ...sel, month: p.tot });
   // Vergelijking volgers: alleen accounts met een stand in beide maanden.
@@ -126,14 +126,14 @@ export function renderData({ data, location, query }) {
   const shown = location === 'alle' ? allowed : allowed.filter((l) => l.id === location);
   const locRows = shown.map((l) => {
     const s = { location: l.id, platform };
-    const t = periodKpis(data.posts, data.accountMonthly, { ...s, months: p.months, bron });
-    const tc = p.cmpOn ? periodKpis(data.posts, data.accountMonthly, { ...s, months: p.cmonths, bron }) : null;
+    const t = periodKpis(data.posts, data.accountMonthly, { paid: data.adPaid, ...s, months: p.months, bron });
+    const tc = p.cmpOn ? periodKpis(data.posts, data.accountMonthly, { paid: data.adPaid, ...s, months: p.cmonths, bron }) : null;
     const c = tc ? comparableKpis(t, tc) : null;
     const f = followers(data.accountMonthly, { ...s, month: p.tot });
     return { l, t, c, f };
   });
-  const tot = periodKpis(data.posts, data.accountMonthly, { location: 'alle', platform, months: p.months, bron });
-  const totC = p.cmpOn ? comparableKpis(tot, periodKpis(data.posts, data.accountMonthly, { location: 'alle', platform, months: p.cmonths, bron })) : null;
+  const tot = periodKpis(data.posts, data.accountMonthly, { paid: data.adPaid, location: 'alle', platform, months: p.months, bron });
+  const totC = p.cmpOn ? comparableKpis(tot, periodKpis(data.posts, data.accountMonthly, { paid: data.adPaid, location: 'alle', platform, months: p.cmonths, bron })) : null;
   const totFol = followers(data.accountMonthly, { location: 'alle', platform, month: p.tot });
   const cell = (v, cls = '') => `<td class="r ${cls}">${v}</td>`;
   const rowHtml = (name, color, t, c, f, total = false) => `<tr class="${total ? 'total' : ''}">
@@ -198,9 +198,9 @@ export function renderData({ data, location, query }) {
 
   // ---------- melding bron ----------
   const srcNote = bron === 'alle' ? '' : `<div role="note" class="note">${esc(bron === 'organisch'
-    ? 'Organisch: weergaven en interacties van het hele account min het betaalde deel, zodat organisch en advertenties samen precies het totaal zijn. Posts: zonder advertenties. Volgers en bereik kan Meta niet splitsen, die blijven het totaal.'
-    : 'Advertenties: de betaalde weergaven en interacties, en de advertentieposts. Volgers en bereik kan Meta niet splitsen, die blijven het totaal. Uitgaven en kosten staan op het tabblad Advertenties.')}${unk
-    ? ' De splitsing organisch/betaald is nog niet opgehaald; weergaven en interacties staan daarom op “–” tot de nieuwe ophaalronde draait.' : ''}</div>`;
+    ? 'Organisch: weergaven en interacties van het hele account min wat de advertenties in diezelfde maand opleverden (minimaal 0). Posts: zonder advertenties. Volgers en bereik kan Meta niet splitsen, die blijven het totaal.'
+    : 'Advertenties: de betaalde weergaven en interacties uit de advertentiecijfers, in de maand waarin ze vertoond zijn, en de advertentieposts. Volgers en bereik kan Meta niet splitsen, die blijven het totaal. Uitgaven en kosten staan op het tabblad Advertenties.')}${unk
+    ? ' De advertentiecijfers konden niet geladen worden; weergaven en interacties staan daarom op “–”.' : ''}</div>`;
 
   return `
   <section aria-label="Filters" class="filterblock">

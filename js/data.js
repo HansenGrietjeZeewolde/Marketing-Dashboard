@@ -224,35 +224,43 @@ export function autoInsights({ posts, prevPosts, location, screen }) {
 // Perioden (meerdere maanden), organisch/betaald, verloop en beste momenten.
 // =====================================================================
 
-// Is de splitsing organisch/betaald al opgehaald? (views_paid komt uit de advertentiecijfers)
-export const hasSourceSplit = (posts) => posts.some((p) => p.views_paid !== null && p.views_paid !== undefined);
-const paidOf = (p, k) => Number(p[`${k}_paid`]) || 0;
+// Betaalde weergaven en interacties per locatie|platform|maand (ad_paid_monthly: de
+// dagcijfers van de advertenties, in de maand waarin ze vertoond zijn).
+const PAID = new WeakMap();
+function paidIndex(paid) {
+  let idx = PAID.get(paid);
+  if (!idx) {
+    idx = new Map(paid.map((r) => [`${r.location_id}|${r.platform}|${String(r.month).slice(0, 7)}`, r]));
+    PAID.set(paid, idx);
+  }
+  return idx;
+}
 // Een post telt als advertentie zodra hij (ook) gepromoot is of alleen als advertentie bestaat.
 export const inSource = (p, bron) => bron === 'alle' || (bron === 'organisch' ? !p.is_ad : Boolean(p.is_ad));
 
 // Kerncijfers over een reeks maanden: de som van de maanden (per maand het hele
 // account als Meta dat levert, anders opgeteld per post). Bij "advertenties" tellen
-// de betaalde weergaven en interacties van de posts; "organisch" is het totaal min
-// dat betaalde deel. Zo is organisch + advertenties altijd precies het totaal.
-// Bereik (en volgers) kan Meta niet splitsen: dat blijft het totaal.
-export function periodKpis(posts, accountMonthly, { location = 'alle', platform = 'samen', months, bron = 'alle' }) {
+// de betaalde weergaven en interacties uit de advertentiedagcijfers van die maand
+// (`paid`, per locatie en platform); "organisch" is het totaal min dat betaalde deel,
+// met minimaal 0. Bereik (en volgers) kan Meta niet splitsen: dat blijft het totaal.
+export function periodKpis(posts, accountMonthly, { location = 'alle', platform = 'samen', months, bron = 'alle', paid = null }) {
   const parts = [];
   const split = bron !== 'alle';
-  const canSplit = hasSourceSplit(posts);
+  const canSplit = Array.isArray(paid);
+  const idx = canSplit ? paidIndex(paid) : null;
   for (const month of months) {
     for (const part of monthKpis(posts, accountMonthly, { location, month, platform }).parts) {
       if (!split) { parts.push(part); continue; }
       const ps = postsOf(posts, part.location_id, part.platform, month);
-      // Betaald deel, nooit meer dan het totaal (dan zou organisch negatief worden).
-      const paid = (k) => (canSplit ? Math.min(part[k], ps.reduce((a, p) => a + paidOf(p, k), 0)) : 0);
-      const pv = paid('views'), pi = paid('interactions');
+      const ad = idx?.get(`${part.location_id}|${part.platform}|${month}`);
+      const pv = Number(ad?.views) || 0, pi = Number(ad?.interactions) || 0;
       parts.push({ ...part, posts: ps.filter((p) => inSource(p, bron)).length,
-        views: bron === 'advertenties' ? pv : part.views - pv,
-        interactions: bron === 'advertenties' ? pi : part.interactions - pi });
+        views: bron === 'advertenties' ? pv : Math.max(0, part.views - pv),
+        interactions: bron === 'advertenties' ? pi : Math.max(0, part.interactions - pi) });
     }
   }
   const k = kpiSum(parts);
-  k.unsplit = split && !canSplit;   // splitsing nog niet beschikbaar: weergaven en interacties onbekend
+  k.unsplit = split && !canSplit;   // advertentiecijfers niet geladen: weergaven en interacties onbekend
   return k;
 }
 
