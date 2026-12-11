@@ -147,6 +147,9 @@ export const db = {
       method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(values)
     });
   },
+  rpc(fn, args = {}) {
+    return call(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: 'POST', body: JSON.stringify(args) });
+  },
   remove(table, filter) {
     return call(`${SUPABASE_URL}/rest/v1/${table}?${new URLSearchParams(filter)}`, { method: 'DELETE' });
   }

@@ -11,14 +11,8 @@ export const LOCATIONS = [
 ];
 export const loc = (id) => LOCATIONS.find((l) => l.id === id);
 
-const MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 const MON = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
 const DAYS = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
-
-export const monthLabel = (m) => { const [y, mo] = m.split('-'); return `${MONTHS[+mo - 1][0].toUpperCase()}${MONTHS[+mo - 1].slice(1)} ${y}`; };
-export const monthName = (m) => MONTHS[+m.split('-')[1] - 1];
-export const prevMonth = (m) => { const [y, mo] = m.split('-').map(Number); return mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, '0')}`; };
-export const nextMonth = (m) => { const [y, mo] = m.split('-').map(Number); return mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`; };
 
 // published_local komt als "2026-07-04T18:02:00" (Nederlandse tijd)
 export const monthOf = (p) => p.published_local.slice(0, 7);
@@ -33,18 +27,6 @@ export const timeLabel = (p) => p.published_local.slice(11, 16);
 export const TYPE_LABEL = { reel: 'Reel', photo: 'Foto', carousel: 'Carrousel', video: 'Video', story: 'Story', text: 'Tekst', link: 'Link', other: 'Overig' };
 export const TYPE_PLURAL = { reel: 'Reels', photo: "Foto's", carousel: 'Carrousels', video: "Video's", story: 'Stories', text: 'Tekstposts', link: 'Linkposts', other: 'Overige posts' };
 export const PLATFORM_LABEL = { facebook: 'Facebook', instagram: 'Instagram' };
-
-// ---------- selectie ----------
-export function selectPosts(posts, { location = 'alle', month, platform = 'samen' }) {
-  return posts.filter((p) =>
-    (location === 'alle' || p.location_id === location) &&
-    (!month || monthOf(p) === month) &&
-    (platform === 'samen' || p.platform === platform));
-}
-
-export function availableMonths(posts) {
-  return [...new Set(posts.map(monthOf))].sort();
-}
 
 // ---------- kerncijfers ----------
 const sum = (rows, k) => rows.reduce((a, r) => a + (Number(r[k]) || 0), 0);
@@ -102,13 +84,24 @@ export function followers(accountMonthly, { location = 'alle', month, platform =
 // ook oudere posts) als Meta die levert; anders de optelsom van de posts die in
 // die maand geplaatst zijn. `basis` zegt welke van de twee het werd.
 const PLATFORMS = ['facebook', 'instagram'];
+// Snelle opzoeklijst: posts per locatie|platform|maand (eenmaal per lijst opgebouwd).
+const INDEX = new WeakMap();
+export function postsOf(posts, locationId, platform, month) {
+  let idx = INDEX.get(posts);
+  if (!idx) {
+    idx = new Map();
+    for (const p of posts) { const k = `${p.location_id}|${p.platform}|${monthOf(p)}`; (idx.get(k) || idx.set(k, []).get(k)).push(p); }
+    INDEX.set(posts, idx);
+  }
+  return idx.get(`${locationId}|${platform}|${month}`) || [];
+}
 const ACCOUNT_FIELD = { views: 'views', reach: 'reach_daily_sum', interactions: 'total_interactions' };
 export function monthKpis(posts, accountMonthly, { location = 'alle', month, platform = 'samen' }) {
   const locs = LOCATIONS.filter((l) => location === 'alle' || l.id === location);
   const plats = PLATFORMS.filter((p) => platform === 'samen' || p === platform);
   const parts = [];
   for (const l of locs) for (const pl of plats) {
-    const ps = posts.filter((p) => p.location_id === l.id && p.platform === pl && monthOf(p) === month);
+    const ps = postsOf(posts, l.id, pl, month);
     // Alleen accountcijfers gebruiken als Meta de hele maand (tot nu toe) geleverd heeft.
     const acc = accountMonthly.find((r) => r.location_id === l.id && r.platform === pl && r.month.slice(0, 7) === month && r.complete !== false);
     const part = { location_id: l.id, platform: pl, posts: ps.length, src: {} };
@@ -127,7 +120,7 @@ export function monthKpis(posts, accountMonthly, { location = 'alle', month, pla
   }
   return kpiSum(parts.filter((p) => p.hasData));
 }
-function kpiSum(parts) {
+export function kpiSum(parts) {
   const views = sum(parts, 'views'), reach = sum(parts, 'reach'), interactions = sum(parts, 'interactions');
   const srcs = parts.flatMap((p) => Object.values(p.src));
   const basis = !srcs.length ? 'posts' : srcs.every((s) => s === 'account') ? 'account' : srcs.every((s) => s === 'posts') ? 'posts' : 'mixed';
@@ -174,42 +167,8 @@ export function shares(posts, metric) {
   });
 }
 
-// ---------- weken binnen een maand (maandag t/m zondag) ----------
-export function weeks(month) {
-  const [y, m] = month.split('-').map(Number);
-  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const out = [];
-  let start = 1;
-  for (let d = 1; d <= last; d++) {
-    const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-    if (wd === 0 || d === last) {
-      out.push({ from: start, to: d, label: start === d ? `${d} ${MON[m - 1]}` : `${start}–${d} ${MON[m - 1]}` });
-      start = d + 1;
-    }
-  }
-  return out;
-}
-
-export function weeklyReach(posts, month) {
-  return weeks(month).map((w) => {
-    const v = sum(posts.filter((p) => monthOf(p) === month && (() => {
-      const d = Number(p.published_local.slice(8, 10)); return d >= w.from && d <= w.to;
-    })()), 'reach');
-    return { ...w, value: v };
-  });
-}
-
 // ---------- posts ----------
 export const byReach = (a, b) => (b.reach || 0) - (a.reach || 0) || (b.interactions || 0) - (a.interactions || 0);
-const byReachD7 = (a, b) => (b.reach_d7 || 0) - (a.reach_d7 || 0) || (b.interactions_d7 || 0) - (a.interactions_d7 || 0);
-export const hasD7 = (p) => p.reach_d7 !== null && p.reach_d7 !== undefined;
-export function topAndBottom(posts, n = 3, mode = 'totaal') {
-  const sorted = mode === 'd7' ? posts.filter(hasD7).sort(byReachD7) : posts.filter((p) => p.reach !== null).sort(byReach);
-  const top = sorted.slice(0, n);
-  const bottom = sorted.slice(-n).reverse().filter((p) => !top.includes(p));
-  return { top, bottom };
-}
-
 export function byType(posts) {
   const groups = {};
   for (const p of posts) (groups[p.media_type] ??= []).push(p);
@@ -225,24 +184,6 @@ export const SLOTS = [
   { id: 'middag', label: 'Middag', hint: '12–17 u', test: (h) => h >= 12 && h < 17 },
   { id: 'avond', label: 'Avond', hint: 'na 17 u', test: (h) => h >= 17 }
 ];
-export function bySlot(posts) {
-  return SLOTS.map((s) => {
-    const rows = posts.filter((p) => s.test(hourOf(p)));
-    return { ...s, count: rows.length, avgReach: rows.length ? sum(rows, 'reach') / rows.length : null };
-  });
-}
-
-// Dezelfde caption meer dan eens in één maand (dubbel geplaatst)
-export function duplicates(posts) {
-  const seen = {};
-  for (const p of posts) {
-    const key = `${p.location_id}|${p.platform}|${(p.caption || '').slice(0, 60)}`;
-    if (!p.caption) continue;
-    (seen[key] ??= []).push(p);
-  }
-  return Object.values(seen).filter((g) => g.length > 1);
-}
-
 // ---------- automatische samenvatting (zonder AI) ----------
 const pct = (x) => `${Math.round(Math.abs(x) * 100)}%`;
 const n0 = (x) => Math.round(x).toLocaleString('nl-NL');
@@ -275,16 +216,121 @@ export function autoInsights({ posts, prevPosts, location, screen }) {
     const scope = cc.length === posts.length ? '' : ' (alleen accounts met cijfers in beide maanden)';
     if (d !== null && Math.abs(d) >= 0.05) out.push(`Het bereik was ${pct(d)} ${d > 0 ? 'hoger' : 'lager'} dan vorige maand: ${n0(tc.reach)} tegen ${n0(tp.reach)}${scope}.`);
   }
-  if (screen === 'analyse') {
-    const slots = bySlot(posts).filter((s) => s.count);
-    if (slots.length > 1) {
-      const bestSlot = [...slots].sort((a, b) => b.avgReach - a.avgReach)[0];
-      out.push(`Posts in de ${bestSlot.label.toLowerCase()} haalden gemiddeld het meeste bereik (${n0(bestSlot.avgReach)}).`);
-    } else if (slots.length === 1) {
-      out.push(`Alle posts gingen in de ${slots[0].label.toLowerCase()} online; probeer een ander moment om te vergelijken.`);
-    }
-    const dup = duplicates(posts);
-    if (dup.length) out.push(`${dup.length === 1 ? 'Eén post is' : dup.length + ' posts zijn'} twee keer geplaatst; dat verdeelt het bereik.`);
-  }
   return out.slice(0, 4);
+}
+
+
+// =====================================================================
+// Perioden (meerdere maanden), organisch/betaald, verloop en beste momenten.
+// =====================================================================
+
+// Betaalde weergaven en interacties per locatie|platform|maand (ad_paid_monthly: de
+// dagcijfers van de advertenties, in de maand waarin ze vertoond zijn).
+const PAID = new WeakMap();
+function paidIndex(paid) {
+  let idx = PAID.get(paid);
+  if (!idx) {
+    idx = new Map(paid.map((r) => [`${r.location_id}|${r.platform}|${String(r.month).slice(0, 7)}`, r]));
+    PAID.set(paid, idx);
+  }
+  return idx;
+}
+// Een post telt als advertentie zodra hij (ook) gepromoot is of alleen als advertentie bestaat.
+export const inSource = (p, bron) => bron === 'alle' || (bron === 'organisch' ? !p.is_ad : Boolean(p.is_ad));
+
+// Kerncijfers over een reeks maanden: de som van de maanden (per maand het hele
+// account als Meta dat levert, anders opgeteld per post). Bij "advertenties" tellen
+// de betaalde weergaven en interacties uit de advertentiedagcijfers van die maand
+// (`paid`, per locatie en platform); "organisch" is het totaal min dat betaalde deel,
+// met minimaal 0. Bereik (en volgers) kan Meta niet splitsen: dat blijft het totaal.
+export function periodKpis(posts, accountMonthly, { location = 'alle', platform = 'samen', months, bron = 'alle', paid = null }) {
+  const parts = [];
+  const split = bron !== 'alle';
+  const canSplit = Array.isArray(paid);
+  const idx = canSplit ? paidIndex(paid) : null;
+  for (const month of months) {
+    for (const part of monthKpis(posts, accountMonthly, { location, month, platform }).parts) {
+      if (!split) { parts.push(part); continue; }
+      const ps = postsOf(posts, part.location_id, part.platform, month);
+      const ad = idx?.get(`${part.location_id}|${part.platform}|${month}`);
+      const pv = Number(ad?.views) || 0, pi = Number(ad?.interactions) || 0;
+      parts.push({ ...part, posts: ps.filter((p) => inSource(p, bron)).length,
+        views: bron === 'advertenties' ? pv : Math.max(0, part.views - pv),
+        interactions: bron === 'advertenties' ? pi : Math.max(0, part.interactions - pi) });
+    }
+  }
+  const k = kpiSum(parts);
+  k.unsplit = split && !canSplit;   // advertentiecijfers niet geladen: weergaven en interacties onbekend
+  return k;
+}
+
+// Posts in een reeks maanden, gefilterd op locatie, platform en bron.
+export function postsIn(posts, { location = 'alle', platform = 'samen', months, bron = 'alle' }) {
+  const set = new Set(months);
+  return posts.filter((p) => set.has(monthOf(p)) && (location === 'alle' || p.location_id === location) &&
+    (platform === 'samen' || p.platform === platform) && inSource(p, bron));
+}
+
+// Bereik per maand (zelfde basis als de kerncijfers van één maand).
+export const monthlyReach = (posts, accountMonthly, { location, platform, months }) =>
+  months.map((month) => monthKpis(posts, accountMonthly, { location, month, platform }).reach);
+
+// Volgers in twee maanden vergelijken: alleen accounts (locatie + platform) die in
+// beide maanden een stand hebben. Anders lijkt een account dat later bekend werd
+// (bijv. Instagram vanaf november 2026) een grote groei.
+export function comparableFollowers(accountMonthly, { location = 'alle', platform = 'samen', month, cmpMonth }) {
+  const stand = (m) => new Map(accountMonthly.filter((r) => (location === 'alle' || r.location_id === location) &&
+    (platform === 'samen' || r.platform === platform) && r.month.slice(0, 7) === m &&
+    r.followers_end !== null && r.followers_end !== undefined).map((r) => [`${r.location_id}|${r.platform}`, Number(r.followers_end)]));
+  const a = stand(month), b = stand(cmpMonth);
+  const both = [...a.keys()].filter((k) => b.has(k));
+  const all = new Set([...a.keys(), ...b.keys()]);
+  const tot = (m) => both.reduce((x, k) => x + m.get(k), 0);
+  return { any: both.length > 0, partial: both.length > 0 && both.length < all.size,
+    c: both.length ? tot(a) : null, p: both.length ? tot(b) : null,
+    platforms: PLATFORMS.filter((pl) => both.some((k) => k.endsWith(`|${pl}`))) };
+}
+
+// Eerste maand met een volgersstand per platform (binnen locatie), of null.
+export function firstFollowerMonth(accountMonthly, { location = 'alle', platform }) {
+  const ms = accountMonthly.filter((r) => (location === 'alle' || r.location_id === location) && r.platform === platform &&
+    r.followers_end !== null && r.followers_end !== undefined).map((r) => r.month.slice(0, 7)).sort();
+  return ms[0] || null;
+}
+
+// Volgers aan het eind van elke maand (null als er geen stand is).
+export const followerSeries = (accountMonthly, { location, platform, months }) =>
+  months.map((month) => followers(accountMonthly, { location, month, platform }).total);
+
+// Beste momenten: gemiddeld bereik per post per weekdag (ma–zo) × dagdeel.
+export const WEEKDAYS = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'];
+export function bestMoments(posts) {
+  const cells = WEEKDAYS.map(() => SLOTS.map(() => ({ n: 0, reach: 0 })));
+  for (const p of posts) {
+    if (p.reach === null || p.reach === undefined) continue;
+    const wd = (new Date(p.published_local.slice(0, 10) + 'T12:00:00Z').getUTCDay() + 6) % 7;
+    const s = SLOTS.findIndex((x) => x.test(hourOf(p)));
+    cells[wd][s].n++; cells[wd][s].reach += Number(p.reach) || 0;
+  }
+  return cells.map((row) => row.map((c) => ({ n: c.n, avg: c.n ? c.reach / c.n : null })));
+}
+
+// Advertentieaccounts waarvan de pixel bij aankopen een bruikbaar bedrag meestuurt.
+// Pas dan tonen we opbrengst: een bedrag boven nul op minstens 90% van de dagen met
+// aankopen, en gemiddeld minstens € 1 per aankoop. Anders hoort het bedrag niet bij
+// het aantal aankopen (bijv. € 199 bij 1.693 aankopen) en laten we het weg.
+export const REVENUE_MIN_DAYS = 0.9;
+export const REVENUE_MIN_PER_PURCHASE = 1;
+export function revenueAccounts(adDaily) {
+  const acc = new Map();
+  for (const r of adDaily || []) {
+    const n = Number(r.purchases) || 0;
+    if (!n) continue;
+    const v = Number(r.conversion_value) || 0;
+    const a = acc.get(r.account_id) || acc.set(r.account_id, { days: 0, valued: 0, purchases: 0, value: 0 }).get(r.account_id);
+    a.days++; a.purchases += n; a.value += v;
+    if (v > 0) a.valued++;
+  }
+  return new Set([...acc].filter(([, a]) => a.value > 0 && a.valued >= a.days * REVENUE_MIN_DAYS &&
+    a.value / a.purchases >= REVENUE_MIN_PER_PURCHASE).map(([id]) => id));
 }

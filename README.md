@@ -28,6 +28,16 @@ Rollen: **management** ziet alleen het overzicht, **marketing** ook de analyse e
 evenementen, **beheerder** alles plus het beheerscherm. Wie welke vestiging ziet,
 regelt de database (Row Level Security), niet de website.
 
+Nieuwe policies: geen functie per regel (`can_see_location(location_id)`), maar
+één keer uitrekenen en vergelijken, anders loopt inloggen tegen de statement
+timeout aan:
+
+```sql
+using (location_id in (select public.visible_location_ids()))
+using (campaign_id in (select public.visible_campaign_ids()))
+using ((select public.is_admin()))
+```
+
 ## Supabase-project
 
 `Project marketingdashboard` (ref `saitgqruilgryftbxhtk`) in de organisatie
