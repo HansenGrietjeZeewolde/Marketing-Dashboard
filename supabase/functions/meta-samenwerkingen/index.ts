@@ -14,6 +14,8 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const GRAPH = Deno.env.get("META_GRAPH_VERSION") ?? "v25.0";
 const SINCE = "2025-01-01";
 const DAY = 86400000;
+// Eigen accounts die niet aan het dashboard gekoppeld zijn: tellen niet als samenwerking.
+const OWN_UNLINKED = ["verbouwingdebetovering"];
 const MAX_PAGES = 15;      // per account, 100 posts per pagina
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const json = (b: unknown, status = 200) =>
@@ -94,7 +96,7 @@ Deno.serve(async (req) => {
   ]);
   const fail = error ?? nErr ?? kErr;
   if (fail) return json({ error: fail.message }, 500);
-  const handles = new Set<string>((named ?? []).map((a: any) => a.handle).filter(Boolean));
+  const handles = new Set<string>([...OWN_UNLINKED, ...(named ?? []).map((a: any) => a.handle).filter(Boolean)]);
   const insta = (accounts ?? []).filter((a: any) => a.platform === "instagram");
   const errors: string[] = [];
 

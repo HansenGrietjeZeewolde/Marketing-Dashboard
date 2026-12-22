@@ -8,7 +8,8 @@ select net.http_post(
     'x-sync-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'meta_sync_secret')),
   body := '{"alles":true,"proef":true}'::jsonb, timeout_milliseconds := 150000) as verzoek;
 
--- Stap 2. Controle: 7 eigen samenwerkingen, die allemaal al in posts staan.
+-- Stap 2. Controle: 34 eigen, waarvan 7 tussen gekoppelde accounts (die staan al in posts) en 27 van
+-- verbouwingdebetovering (eigen account, niet gekoppeld; komt daarom nergens in beeld).
 select count(*) as rijen, count(*) filter (where own) as eigen,
   count(*) filter (where own and exists (select 1 from public.posts p where p.platform = 'instagram' and p.external_id = c.external_id)) as eigen_in_posts,
   count(*) filter (where not own and exists (select 1 from public.posts p where p.platform = 'instagram' and p.external_id = c.external_id)) as onterecht_dubbel
