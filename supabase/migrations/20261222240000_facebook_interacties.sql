@@ -1,4 +1,4 @@
--- NOG NIET UITGEVOERD. Facebook-interacties per maand, zelf berekend (functie
+-- Uitgevoerd op 22 december 2026. Facebook-interacties per maand, zelf berekend (functie
 -- meta-facebook-interacties). Een benadering, lager dan in Business Suite; daarom in een eigen
 -- kolom. account_daily en de andere kolommen blijven ongewijzigd.
 alter table public.account_month_totals add column interactions_calc bigint check (interactions_calc >= 0);
