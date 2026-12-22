@@ -1,4 +1,4 @@
--- NOG NIET UITGEVOERD. Pas na de eerste ophaalronde (supabase/handmatig/2026-12-samenwerkingen).
+-- Uitgevoerd op 22 december 2026. Pas na de eerste ophaalronde (supabase/handmatig/2026-12-samenwerkingen).
 -- Elke dag 09:55 UTC. Uitzetten: select cron.unschedule('meta-samenwerkingen-dagelijks');
 select cron.schedule('meta-samenwerkingen-dagelijks', '55 9 * * *', $job$
   select net.http_post(

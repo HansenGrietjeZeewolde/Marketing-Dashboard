@@ -1,5 +1,7 @@
 -- Na migratie 20261222190000 en het plaatsen van meta-samenwerkingen.
--- Stap 1. Eerst met '{"alles":true,"proef":true}' en het antwoord bekijken; daarna zonder proef.
+-- Stap 1. Een ronde met alles:true kost ongeveer 100 verzoeken. Doe geen twee rondes binnen een uur:
+-- dan geeft Meta foutcode #4 (limiet). Wat al is opgehaald, wordt bij een volgende ronde overgeslagen.
+-- Eerst met '{"alles":true,"proef":true}' en het antwoord bekijken; een uur later zonder proef.
 select net.http_post(
   url := 'https://saitgqruilgryftbxhtk.supabase.co/functions/v1/meta-samenwerkingen',
   headers := jsonb_build_object('Content-Type', 'application/json',

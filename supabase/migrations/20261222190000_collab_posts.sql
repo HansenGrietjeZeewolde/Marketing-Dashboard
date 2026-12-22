@@ -1,4 +1,4 @@
--- NOG NIET UITGEVOERD. Instagram-posts van een ander account waar wij medeauteur van zijn.
+-- Uitgevoerd op 22 december 2026. Instagram-posts van een ander account waar wij medeauteur van zijn.
 -- Alleen een nieuwe tabel: posts en post_metrics blijven ongewijzigd, zodat samenwerkingen
 -- nergens ongemerkt als eigen post meetellen.
 --   own    het andere account is ook van ons; die post staat al in posts en krijgt daar een label

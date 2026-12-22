@@ -1,4 +1,4 @@
--- NOG NIET UITGEVOERD. Organische ronde van 02:30 naar 09:30 UTC (10:30 winter, 11:30 zomer).
+-- Uitgevoerd op 22 december 2026. Organische ronde van 02:30 naar 09:30 UTC (10:30 winter, 11:30 zomer).
 -- Een dag van Meta eindigt om 07:00 of 08:00 UTC; om 02:30 was gisteren dus nog niet af.
 -- De advertentieronde van 02:45 blijft staan: die accounts gebruiken de Nederlandse tijd.
 -- Terugdraaien: dezelfde regels met '30 2 * * 1-6' en '30 2 * * 0'.

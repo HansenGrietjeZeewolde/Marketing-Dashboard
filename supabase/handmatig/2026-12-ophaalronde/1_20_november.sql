@@ -1,4 +1,4 @@
--- NOG NIET UITGEVOERD. 20 november 2026, Instagram: alleen weergaven en bereik, zoals Meta ze op
+-- Uitgevoerd op 22 december 2026. 20 november 2026, Instagram: alleen weergaven en bereik, zoals Meta ze op
 -- 22 december gaf. total_interactions en alle andere kolommen blijven staan.
 create table backup.account_daily_20261120 as
   select * from public.account_daily where day = date '2026-11-20' and platform = 'instagram';
