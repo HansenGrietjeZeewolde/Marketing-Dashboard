@@ -36,7 +36,7 @@ async function loadData() {
     db.select('ad_ads', { select: 'id,campaign_id,name', limit: '20000' }),
     db.select('ad_paid_monthly', { select: 'location_id,platform,month,views,interactions' }).catch(() => null),
     // Bestaat de tabel nog niet, dan staat er bij bereik "–".
-    db.select('account_month_totals', { select: 'location_id,platform,month,reach,updated_at' }).catch(() => null),
+    db.select('account_month_totals', { select: '*' }).catch(() => null),
     db.select('collab_posts', { select: 'location_id,external_id,username,own,published_local,media_type,caption,permalink,thumbnail_url,likes,comments,shares,saves,views', order: 'published_local.desc,external_id.desc' }).catch(() => null),
     db.select('fb_post_activity', { select: 'post_id,likes,comments,shares', order: 'post_id', limit: '20000' }).catch(() => null)
   ]);

@@ -77,6 +77,9 @@ Hans & Grietje. Schema, functies en nachtelijke taak staan er al in.
   het dashboard daarom nergens bereik. Instagram vanaf januari 2025, Facebook vanaf mei 2025.
 - **Ontbreekt een cijfer** voor (een deel van) een maand, dan staat er “–” en wordt er niet
   vergeleken. Instagram-weergaven en -interacties zijn er vanaf september 2025.
+- **Instagram-interacties per maand** (`account_month_totals.interactions`): Meta telt sinds
+  december 2026 anders, ook voor oude maanden, en komt lager uit dan Business Suite. Het
+  dashboard gebruikt alleen deze telling; de oude dagcijfers blijven bewaard in `account_daily`.
 - **Facebook-interacties** staan op “–”: het dagcijfer van Meta telt ook klikken mee. De
   engagement rate is er alleen voor Instagram.
 - **Interacties per Facebook-post** (`fb_post_activity`): likes, reacties en gedeeld, ook op

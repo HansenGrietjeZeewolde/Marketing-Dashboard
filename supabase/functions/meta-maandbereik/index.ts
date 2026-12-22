@@ -1,5 +1,6 @@
 // =====================================================================
-// meta-maandbereik — uniek bereik per kalendermaand (Instagram en Facebook)
+// meta-maandbereik — cijfers per kalendermaand: uniek bereik (beide kanalen) en de
+// interacties van Instagram volgens de telling die Meta sinds december 2026 gebruikt
 // ---------------------------------------------------------------------
 // POST /functions/v1/meta-maandbereik  met header x-sync-secret
 //   {}                                      vorige en lopende maand, beide kanalen
@@ -13,23 +14,29 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { defaultMonths, facebookRange, monthRange } from "./periode.ts";
 
 const GRAPH = Deno.env.get("META_GRAPH_VERSION") ?? "v25.0";
+// Eerdere maanden geeft Meta als 0 of maar voor een deel.
+const INTERACTIONS_FROM = "2025-09";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });
 
-async function reachOf(acc: any, since: number, until: number): Promise<number | null> {
+async function totalsOf(acc: any, since: number, until: number): Promise<{ reach: number | null; interactions: number | null }> {
   const fb = acc.platform === "facebook";
   const url = new URL(`https://graph.facebook.com/${GRAPH}/${acc.external_id}/insights`);
   const params = fb
     ? { metric: "page_total_media_view_unique", period: "total_over_range", since, until }
-    : { metric: "reach", metric_type: "total_value", period: "day", since, until };
+    : { metric: "reach,total_interactions", metric_type: "total_value", period: "day", since, until };
   Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, String(v)));
   // Token in de header, niet in het adres: dan kan het niet in een foutmelding belanden.
   const res = await fetch(url, { headers: { Authorization: `Bearer ${acc.access_token}` } });
   const body = await res.json();
   if (!res.ok || body.error) throw new Error(body.error?.message ?? `Graph-fout ${res.status}`);
-  const value = fb ? body.data?.[0]?.values?.[0]?.value : body.data?.[0]?.total_value?.value;
-  return typeof value === "number" && value > 0 ? value : null;
+  const metric = (name: string) => body.data?.find((m: any) => m.name === name);
+  const reach = fb ? body.data?.[0]?.values?.[0]?.value : metric("reach")?.total_value?.value;
+  const interactions = fb ? null : metric("total_interactions")?.total_value?.value;
+  // Zonder bereik was het account er nog niet; dan zegt 0 interacties ook niets.
+  if (typeof reach !== "number" || reach <= 0) return { reach: null, interactions: null };
+  return { reach, interactions: typeof interactions === "number" && interactions >= 0 ? interactions : null };
 }
 
 async function syncAccount(acc: any, months: string[], dry: boolean) {
@@ -40,11 +47,13 @@ async function syncAccount(acc: any, months: string[], dry: boolean) {
     try {
       const range = acc.platform === "facebook" ? facebookRange(month) : monthRange(month);
       if (!range) { row.skipped = "geen hele maand of dag"; continue; }
-      row.reach = await reachOf(acc, range.since, range.until);
+      Object.assign(row, await totalsOf(acc, range.since, range.until));
+      if (month < INTERACTIONS_FROM) row.interactions = null;
       if (dry || row.reach === null) continue;
       const { error } = await db.from("account_month_totals").upsert({
         account_id: acc.account_id, location_id: acc.location_id, platform: acc.platform,
-        month: `${month}-01`, reach: row.reach, reach_until: range.day, updated_at: new Date().toISOString()
+        month: `${month}-01`, reach: row.reach, reach_until: range.day, updated_at: new Date().toISOString(),
+        ...(row.interactions === null ? {} : { interactions: row.interactions })
       }, { onConflict: "account_id,month" });
       if (error) throw new Error(error.message);
     } catch (e) { row.error = (e as Error).message; }

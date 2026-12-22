@@ -6,7 +6,7 @@
 // =====================================================================
 import {
   loc, followers, comparableKpis, comparableFollowers, firstFollowerMonth, periodKpis, postsIn, monthlyReach, followerSeries,
-  bestMoments, WEEKDAYS, SLOTS, byType, isAdPost, groupAds, TYPE_PLURAL, PLATFORM_LABEL, BASIS_LABEL, interactionsNote, autoInsights
+  bestMoments, WEEKDAYS, SLOTS, byType, isAdPost, groupAds, TYPE_PLURAL, PLATFORM_LABEL, BASIS_LABEL, interactionsNote, hasRecount, RECOUNT_NOTE, autoInsights
 } from '../data.js';
 import { parsePeriode, PeriodePicker, FIRST_MONTH, MON, MAAND, monthRange, addMonths, currentMonth, shortMonth } from '../components/periode.js';
 import { LocatieChips, Segment } from '../components/keuze.js';
@@ -66,7 +66,7 @@ export function renderData({ data, location, query }) {
       delta: folC?.any ? deltaAbs(folC.c, folC.p) : { text: '', dir: 'none' }, note: folNote }),
     KpiKaart({ label: 'Weergaven', value: unk ? '–' : nl(k.views), cmpLabel: cmpLbl('views'), cmpValue: unk ? '–' : nl(cv('views')), delta: unk ? {} : dd('views'), note: postNote }),
     KpiKaart({ label: 'Bereik', value: nl(k.reach), cmpLabel: cmpLbl('reach'), cmpValue: nl(cv('reach')), delta: dd('reach'), note: bron === 'alle' || k.reach === null ? reachNote : 'Totaal: Meta kan bereik niet splitsen' }),
-    KpiKaart({ label: 'Interacties', value: unk ? '–' : nl(k.interactions), cmpLabel: cmpLbl('interactions'), cmpValue: unk ? '–' : nl(cv('interactions')), delta: unk ? {} : dd('interactions'), note: bron === 'advertenties' ? 'Uit de advertentiecijfers' : interactionsNote(platform) }),
+    KpiKaart({ label: 'Interacties', value: unk ? '–' : nl(k.interactions), cmpLabel: cmpLbl('interactions'), cmpValue: unk ? '–' : nl(cv('interactions')), delta: unk ? {} : dd('interactions'), note: bron === 'advertenties' ? 'Uit de advertentiecijfers' : interactionsNote(platform, hasRecount(data.monthTotals)) }),
     KpiKaart({ label: 'Engagement rate', value: unk ? '–' : pct(k.er), cmpLabel: cmpLbl('er'), cmpValue: unk ? '–' : pct(cv('er')),
       delta: unk || !cmp ? {} : deltaPt(cmp.c.er, cmp.p.er), note: erNote })
   ].join('');
@@ -198,6 +198,7 @@ export function renderData({ data, location, query }) {
           kRow('Volgers', fol.total, folC?.p ?? null), kRow('Weergaven', unk ? null : k.views, unk ? null : cv('views')),
           kRow('Bereik', k.reach, cv('reach')), kRow('Interacties', unk ? null : k.interactions, unk ? null : cv('interactions')),
           kRow('Engagement rate %', unk || k.er === null ? null : Math.round(k.er * 10000) / 100, unk || cv('er') === null ? null : Math.round(cv('er') * 10000) / 100),
+          ...(platform === 'instagram' && hasRecount(data.monthTotals) && bron !== 'advertenties' ? [{ Cijfer: `Interacties: ${RECOUNT_NOTE}` }] : []),
           { Cijfer: `Filters: ${location === 'alle' ? 'alle locaties' : loc(location).name} · ${platform === 'samen' ? 'Facebook en Instagram' : PLATFORM_LABEL[platform]} · ${BRON.find(([b]) => b === bron)[1]}` }
         ] },
         { name: 'Per locatie', rows: [...locRows.map((r) => per(r, r.l.name, r.t, r.c, r.f)), ...(location === 'alle' && shown.length > 1 ? [per(null, 'Totaal', tot, totC, totFol)] : [])] },

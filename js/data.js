@@ -79,12 +79,19 @@ export function mergeFbActivity(posts, activity) {
 // Maandcijfers van Meta (account_month_totals) aan de maandrijen van account_monthly hangen:
 // reach_month = uniek bereik over de hele maand. Bestaat de tabel nog niet of ontbreekt een
 // maand, dan blijft het null en toont het dashboard "–".
+// Instagram-interacties: Meta telt sinds december 2026 anders, ook voor oude maanden. Zodra die
+// telling er is (kolom interactions), gebruiken we alleen die: oud en nieuw door elkaar is niet
+// te vergelijken. Zonder die kolom blijft de oude telling uit account_monthly staan.
+export const hasRecount = (monthTotals) => (monthTotals || []).some((r) => r.platform === 'instagram' && known(r.interactions));
 export function mergeMonthTotals(accountMonthly, monthTotals) {
   const key = (r) => `${r.location_id}|${r.platform}|${String(r.month).slice(0, 7)}`;
   const idx = new Map((monthTotals || []).map((r) => [key(r), r]));
+  const recount = hasRecount(monthTotals);
   return accountMonthly.map((r) => {
-    const reach = idx.get(key(r))?.reach;
-    return { ...r, reach_month: known(reach) ? Number(reach) : null };
+    const { reach, interactions } = idx.get(key(r)) || {};
+    const out = { ...r, reach_month: known(reach) ? Number(reach) : null };
+    if (recount && r.platform === 'instagram') out.total_interactions = known(interactions) ? Number(interactions) : null;
+    return out;
   });
 }
 
@@ -121,7 +128,7 @@ function postsOf(posts, locationId, platform, month) {
 // het dashboard "–". Nooit een optelsom van posts of van dagbereik als vervanging.
 //   weergaven    account_monthly, alleen als alle dagen er zijn
 //   bereik       het unieke maandcijfer; 0 is geldig
-//   interacties  Instagram: account_monthly, 0 is geldig. Facebook: nog onbekend; het oude
+//   interacties  Instagram: zie mergeMonthTotals, 0 is geldig. Facebook: nog onbekend; het oude
 //                dagcijfer (page_post_engagements) telt ook klikken en klopt niet met Meta.
 export function monthKpis(posts, accountMonthly, { location = 'alle', month, platform = 'samen' }) {
   const locs = LOCATIONS.filter((l) => location === 'alle' || l.id === location);
@@ -186,8 +193,9 @@ export const BASIS_LABEL = {
   opgeteld: 'Uniek per maand en account, daarna opgeteld: dezelfde persoon kan vaker meetellen',
   onbekend: 'Uniek bereik is niet voor elke maand en elk account bekend'
 };
-export const interactionsNote = (platform) => ({
-  instagram: 'Likes, reacties, gedeeld, opgeslagen',
+export const RECOUNT_NOTE = 'Meta telt sinds december 2026 anders; lager dan in Business Suite.';
+export const interactionsNote = (platform, recount) => ({
+  instagram: recount ? RECOUNT_NOTE : 'Likes, reacties, gedeeld, opgeslagen',
   facebook: 'Voor Facebook nog niet beschikbaar'
 }[platform] || 'Facebook is nog niet beschikbaar; kies Instagram');
 
