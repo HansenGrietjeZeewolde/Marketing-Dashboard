@@ -1,6 +1,6 @@
 -- Nieuwe Instagram-telling, september 2025 t/m nu. Eerst migratie 20261222230000 uitvoeren en
 -- daarna de nieuwe versie van meta-maandbereik plaatsen (in die volgorde).
--- Stap 1. Kopieën vooraf.
+-- Stap 1. Kopieën vooraf (gedaan op 22 december 2026).
 create table backup.account_month_totals_voor_interacties as table public.account_month_totals;
 create table backup.account_daily_voor_interacties as select account_id, day, total_interactions from public.account_daily;
 revoke all on backup.account_month_totals_voor_interacties, backup.account_daily_voor_interacties from public, anon, authenticated;
