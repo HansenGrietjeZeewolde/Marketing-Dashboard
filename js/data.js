@@ -88,8 +88,8 @@ export function mergeMonthTotals(accountMonthly, monthTotals) {
   const idx = new Map((monthTotals || []).map((r) => [key(r), r]));
   const recount = hasRecount(monthTotals);
   return accountMonthly.map((r) => {
-    const { reach, interactions } = idx.get(key(r)) || {};
-    const out = { ...r, reach_month: known(reach) ? Number(reach) : null };
+    const { reach, interactions, interactions_calc: calc } = idx.get(key(r)) || {};
+    const out = { ...r, reach_month: known(reach) ? Number(reach) : null, interactions_calc: known(calc) ? Number(calc) : null };
     if (recount && r.platform === 'instagram') out.total_interactions = known(interactions) ? Number(interactions) : null;
     return out;
   });
@@ -98,7 +98,7 @@ export function mergeMonthTotals(accountMonthly, monthTotals) {
 // Eerste maand die Meta helemaal levert. Een eerdere maand bestaat uit een paar dagen
 // (Instagram: vanaf 21–24 augustus 2025, Facebook-bereik: vanaf 29 april 2025) en telt niet.
 const FULL_FROM = {
-  facebook: { views: '2025-01', reach: '2025-05' },
+  facebook: { views: '2025-01', reach: '2025-05', interactions: '2025-09' },
   instagram: { views: '2025-09', reach: '2025-01', interactions: '2025-09' }
 };
 
@@ -128,8 +128,9 @@ function postsOf(posts, locationId, platform, month) {
 // het dashboard "–". Nooit een optelsom van posts of van dagbereik als vervanging.
 //   weergaven    account_monthly, alleen als alle dagen er zijn
 //   bereik       het unieke maandcijfer; 0 is geldig
-//   interacties  Instagram: zie mergeMonthTotals, 0 is geldig. Facebook: nog onbekend; het oude
-//                dagcijfer (page_post_engagements) telt ook klikken en klopt niet met Meta.
+//   interacties  Instagram: zie mergeMonthTotals, 0 is geldig. Facebook: zelf berekend
+//                (interactions_calc), een benadering die lager is dan bij Meta. Daarom `approx`:
+//                wel tonen, niet vergelijken. Het dagcijfer (page_post_engagements) telt klikken mee.
 export function monthKpis(posts, accountMonthly, { location = 'alle', month, platform = 'samen' }) {
   const locs = LOCATIONS.filter((l) => location === 'alle' || l.id === location);
   const plats = PLATFORMS.filter((p) => platform === 'samen' || p === platform);
@@ -142,7 +143,8 @@ export function monthKpis(posts, accountMonthly, { location = 'alle', month, pla
     const part = { location_id: l.id, platform: pl, month, posts: n,
       views: get('views', row?.views, whole),
       reach: get('reach', row?.reach_month, true),
-      interactions: get('interactions', row?.total_interactions, whole) };
+      interactions: pl === 'facebook' ? get('interactions', row?.interactions_calc, true) : get('interactions', row?.total_interactions, whole) };
+    part.approx = pl === 'facebook' && part.interactions !== null;
     // Geen posts en geen enkel cijfer: dit account was er toen nog niet, dus het telt niet mee.
     if (n > 0 || part.views !== null || part.reach !== null || Number(row?.views) > 0) parts.push(part);
   }
@@ -163,6 +165,7 @@ export function kpiSum(parts) {
   const reach = strictSum(parts, 'reach');
   return { parts, keys: [...new Set(parts.map(partKey))], posts: sum(parts, 'posts'),
     views: strictSum(parts, 'views'), reach, interactions: strictSum(parts, 'interactions'), er: rate(parts),
+    approx: parts.some((p) => p.approx),
     basis: reach === null ? 'onbekend' : parts.length > 1 ? 'opgeteld' : 'uniek' };
 }
 
@@ -178,7 +181,8 @@ export function comparableKpis(cur, prev) {
     const both = [...a].filter((k) => b.has(k));
     const val = (k) => { const ps = k.parts.filter((p) => both.includes(partKey(p))); return m === 'er' ? rate(ps) : strictSum(ps, m); };
     // Is het cijfer zelf onbekend ("–"), dan ook geen verschil tonen.
-    const show = both.length > 0 && cur[m] !== null;
+    // Berekende Facebook-interacties wijken per maand anders af van Meta: niet vergelijken.
+    const show = both.length > 0 && cur[m] !== null && !(m === 'interactions' && (cur.approx || prev.approx));
     out.c[m] = show ? val(cur) : null;
     out.p[m] = show ? val(prev) : null;
     out.partial[m] = show && both.length < new Set([...cur.keys, ...prev.keys]).size;
@@ -194,10 +198,11 @@ export const BASIS_LABEL = {
   onbekend: 'Uniek bereik is niet voor elke maand en elk account bekend'
 };
 export const RECOUNT_NOTE = 'Meta telt sinds december 2026 anders; lager dan in Business Suite.';
+export const APPROX_NOTE = 'Zelf berekend, lager dan in Business Suite. Niet te vergelijken met andere perioden.';
 export const interactionsNote = (platform, recount) => ({
   instagram: recount ? RECOUNT_NOTE : 'Likes, reacties, gedeeld, opgeslagen',
-  facebook: 'Voor Facebook nog niet beschikbaar'
-}[platform] || 'Facebook is nog niet beschikbaar; kies Instagram');
+  facebook: APPROX_NOTE
+}[platform] || 'Facebook is zelf berekend; het totaal is lager dan in Business Suite. Niet te vergelijken.');
 
 // procentuele verandering; null als er niets te vergelijken valt
 export function delta(cur, prev) {
@@ -337,7 +342,9 @@ export function periodKpis(posts, accountMonthly, { location = 'alle', platform 
       const ad = idx?.get(`${part.location_id}|${part.platform}|${month}`);
       const paidOf = (m) => Number(ad?.[m]) || 0;
       const calc = (m) => (bron === 'advertenties' ? paidOf(m) : part[m] === null ? null : Math.max(0, part[m] - paidOf(m)));
-      parts.push({ ...part, split: true, posts: bron === 'advertenties' ? 0 : part.posts, views: calc('views'), interactions: calc('interactions') });
+      // Een benadering min een exact cijfer zegt niets: organisch blijft dan onbekend.
+      const interactions = bron === 'organisch' && part.platform === 'facebook' ? null : calc('interactions');
+      parts.push({ ...part, split: true, approx: false, posts: bron === 'advertenties' ? 0 : part.posts, views: calc('views'), interactions });
     }
   }
   const k = kpiSum(parts);

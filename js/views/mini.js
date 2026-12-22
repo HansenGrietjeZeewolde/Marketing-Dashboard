@@ -57,7 +57,7 @@ export function renderMini({ data, location, query }) {
     kpi('Volgers', fc, delta(folC.c, folC.p, true, only)),
     kpi('Bereik', cur.reach, kd('reach')),
     kpi('Weergaven', cur.views, kd('views')),
-    kpi('Interacties', cur.interactions, kd('interactions'))
+    kpi('Interacties', cur.interactions, cur.approx && cur.interactions !== null ? '<span class="mini-d">niet te vergelijken</span>' : kd('interactions'))
   ].join('');
 
   // ---------- bereik per maand: minstens 6 maanden, de gekozen periode gekleurd ----------
@@ -140,6 +140,6 @@ export function renderMini({ data, location, query }) {
     <section aria-label="Kerncijfers ${esc(longMonth(last))}" class="mini-kpis">${kpis}</section>
     <section class="card"><h2 style="font-size:17px">Bereik per maand</h2>${chart}</section>
     <section class="card" style="gap:4px"><h2 style="font-size:17px;margin-bottom:8px">Best bekeken posts</h2>${topHtml}</section>
-    <p class="small muted">Cijfers van ${esc(longMonth(last))} tegenover ${esc(longMonth(addMonths(last, -1)))}. Volgers: Facebook en Instagram samen. Bereik: uniek per maand en account, daarna opgeteld, dus dezelfde persoon kan vaker meetellen. “–” betekent dat een cijfer (nog) niet voor alle accounts bekend is. Vragen over de cijfers? Neem contact op met marketing.</p>
+    <p class="small muted">Cijfers van ${esc(longMonth(last))} tegenover ${esc(longMonth(addMonths(last, -1)))}. Volgers: Facebook en Instagram samen. Bereik: uniek per maand en account, daarna opgeteld, dus dezelfde persoon kan vaker meetellen. Interacties: Facebook is zelf berekend, dus lager dan in Business Suite. “–” betekent dat een cijfer (nog) niet voor alle accounts bekend is. Vragen over de cijfers? Neem contact op met marketing.</p>
   </div>`;
 }

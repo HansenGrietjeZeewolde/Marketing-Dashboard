@@ -80,8 +80,10 @@ Hans & Grietje. Schema, functies en nachtelijke taak staan er al in.
 - **Instagram-interacties per maand** (`account_month_totals.interactions`): Meta telt sinds
   december 2026 anders, ook voor oude maanden, en komt lager uit dan Business Suite. Het
   dashboard gebruikt alleen deze telling; de oude dagcijfers blijven bewaard in `account_daily`.
-- **Facebook-interacties** staan op “–”: het dagcijfer van Meta telt ook klikken mee. De
-  engagement rate is er alleen voor Instagram.
+- **Facebook-interacties** (`account_month_totals.interactions_calc`, functie
+  `meta-facebook-interacties`, vanaf september 2025) berekenen we zelf, want Meta levert ze niet.
+  Het is een benadering: getoetst aan Business Suite 3 tot 5% te laag in totaal, per locatie
+  soms meer. Daarom geen vergelijking met andere perioden en geen engagement rate.
 - **Interacties per Facebook-post** (`fb_post_activity`): likes, reacties en gedeeld, ook op
   gedeelde berichten. Zonder opgeslagen, dus lager dan in Business Suite.
 - **Samenwerkingen** (`collab_posts`, functie `meta-samenwerkingen`): Instagram-posts van een
