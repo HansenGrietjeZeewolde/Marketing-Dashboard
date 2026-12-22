@@ -1,4 +1,4 @@
--- NOG NIET UITGEVOERD. Interacties per Facebook-post volgens post_activity_by_action_type.
+-- Tabel en meta-sync live sinds 22 december 2026; eerdere posts via supabase/handmatig/2026-12-facebook-posts. Interacties per Facebook-post volgens post_activity_by_action_type.
 -- Dit telt ook reacties op gedeelde berichten en antwoorden mee en ligt daardoor dichter bij
 -- Business Suite dan de tellers van de post zelf. Opgeslagen geeft Meta per post niet.
 -- Alleen een nieuwe tabel, één regel per post: post_metrics en post_stats blijven ongewijzigd.
