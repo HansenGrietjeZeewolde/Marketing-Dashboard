@@ -1,4 +1,4 @@
--- PAS UITVOEREN na een geslaagde backfill (supabase/handmatig/2026-12-maandbereik).
+-- Uitgevoerd op 22 december 2026, na de backfill (supabase/handmatig/2026-12-maandbereik).
 -- Elke dag 09:45 UTC: uniek bereik van de vorige en de lopende maand. Een dag van Meta
 -- eindigt om 07:00 of 08:00 UTC, dus gisteren is dan compleet.
 select cron.schedule('meta-maandbereik-dagelijks', '45 9 * * *', $job$
