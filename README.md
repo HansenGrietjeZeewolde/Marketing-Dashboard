@@ -72,6 +72,14 @@ Hans & Grietje. Schema, functies en nachtelijke taak staan er al in.
   nieuwe volgers, profielbezoeken, kijktijd van reels. Per account: volgers,
   nieuwe/vertrokken volgers, bereik bij volgers en niet-volgers, doelgroep
   (vanaf 100 volgers).
+- **Bereik per maand** (`account_month_totals.reach`, functie `meta-maandbereik`): uniek over de
+  hele kalendermaand, zoals in Business Suite. Dagbereik optellen telt mensen dubbel en heet in
+  het dashboard daarom nergens bereik. Instagram vanaf januari 2025, Facebook vanaf mei 2025.
+- **Ontbreekt een cijfer** voor (een deel van) een maand, dan staat er “–” en wordt er niet
+  vergeleken. Instagram-weergaven en -interacties zijn er vanaf september 2025.
+- **Facebook-interacties** staan op “–”: het dagcijfer van Meta telt ook klikken mee. De
+  engagement rate is er alleen voor Instagram.
+- **Advertenties tellen niet als post**; varianten met dezelfde tekst staan op één regel.
 - Facebook per post: weergaven, kijkers (unieke weergaven), reacties,
   opmerkingen, deelacties, klikken, videokijktijd. **Geen saves.**
 - Cijfers lopen tot 48 uur achter; Meta bewaart maximaal 2 jaar. Daarom slaat

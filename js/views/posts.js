@@ -5,7 +5,7 @@
 // bladeren, downloaden).
 // Adres: #/posts/alle?van=2026-10&tot=2026-10&loc=hg,kbb&p=instagram&soort=reel&bron=advertenties&rang=views
 // =====================================================================
-import { loc, monthOf, dayLabel, timeLabel, TYPE_LABEL, PLATFORM_LABEL, inSource } from '../data.js';
+import { loc, monthOf, dayLabel, timeLabel, TYPE_LABEL, PLATFORM_LABEL, inSource, isAdPost, groupAds } from '../data.js';
 import { parsePeriode, PeriodePicker } from '../components/periode.js';
 import { LocatieMulti, Segment, LOCATIE_KLEUR } from '../components/keuze.js';
 import { Tabel } from '../components/tabel.js';
@@ -34,7 +34,7 @@ export function readPostsState(query, location, allowed) {
 
 const capText = (p) => String(p.caption || '').replace(/\s+/g, ' ').trim() || '(geen tekst)';
 const dateText = (p) => `${dayLabel(p)} ${timeLabel(p)}`;
-const adTag = (p) => (p.is_ad ? '<span class="adtag">ADVERTENTIE</span>' : '');
+const adTag = (p) => (p.is_ad ? `<span class="adtag">ADVERTENTIE${p.variants > 1 ? ` · ${p.variants} VARIANTEN` : ''}</span>` : '');
 const capLink = (p, cls = '') => p.permalink
   ? `<a class="${cls}" href="${esc(p.permalink)}" target="_blank" rel="noopener" title="${esc(capText(p))}">${esc(capText(p))}</a>`
   : `<span class="${cls}" title="${esc(capText(p))}">${esc(capText(p))}</span>`;
@@ -48,14 +48,16 @@ export function renderPosts({ data, location, query }) {
   const months = new Set(s.p.months);
 
   // Selectie: geldt voor de top 3 en de lijst.
-  const base = data.posts.filter((p) => months.has(monthOf(p)) && locSet.includes(p.location_id) &&
+  // Varianten van dezelfde advertentie staan er als één regel.
+  const picked = data.posts.filter((p) => months.has(monthOf(p)) && locSet.includes(p.location_id) &&
     (s.platform === 'samen' || p.platform === s.platform) &&
     (s.soort === 'alle' || p.media_type === s.soort) && inSource(p, s.bron));
-  const nAds = base.filter((p) => p.is_ad).length;
+  const posts = picked.filter((p) => !isAdPost(p)), ads = groupAds(picked.filter(isAdPost));
+  const base = [...posts, ...ads].sort((a, b) => b.published_local.localeCompare(a.published_local));
   const allOn = locSet.length === allowedIds.length;
   const locTxt = allOn ? (allowedIds.length > 1 ? 'Alle locaties' : loc(allowedIds[0]).short) : locSet.map((id) => loc(id).short).join(', ');
   const platTxt = s.platform === 'samen' ? 'Facebook en Instagram' : PLATFORM_LABEL[s.platform];
-  const subtitle = `${locTxt} · ${platTxt} · ${nl(base.length)} posts, waarvan ${nl(nAds)} ${nAds === 1 ? 'advertentie' : 'advertenties'}`;
+  const subtitle = `${locTxt} · ${platTxt} · ${nl(posts.length)} posts${ads.length ? ` en ${nl(ads.length)} ${ads.length === 1 ? 'advertentie' : 'advertenties'}` : ''}`;
 
   // ---------- beste en slechtste ----------
   const val = (p) => Number(p[s.rang]) || 0;
@@ -98,7 +100,7 @@ export function renderPosts({ data, location, query }) {
     melding: `Gedownload: ${nl(rows.length)} posts (Excel).`,
     sheets: [{ name: 'Posts', rows: rows.map((p) => ({
       Datum: p.published_local.slice(0, 16).replace('T', ' '), Locatie: loc(p.location_id).name, Platform: PLATFORM_LABEL[p.platform],
-      Soort: TYPE_LABEL[p.media_type] || '', 'Organisch of advertentie': p.is_ad ? 'Advertentie' : 'Organisch', Post: capText(p),
+      Soort: TYPE_LABEL[p.media_type] || '', 'Organisch of advertentie': p.is_ad ? 'Advertentie' : 'Organisch', Varianten: p.variants || null, Post: capText(p),
       Weergaven: p.views, Bereik: p.reach, Likes: p.likes, Reacties: p.comments, Gedeeld: p.shares, Opgeslagen: p.saves,
       Interacties: p.interactions, Link: p.permalink || ''
     })) }]
@@ -137,5 +139,5 @@ export function renderPosts({ data, location, query }) {
     </div>
     ${table}
   </section>
-  <p class="small muted">Cijfers tot nu toe; ze lopen elke nacht bij. Facebook levert geen “opgeslagen”; daar staat een streepje.</p>`;
+  <p class="small muted">Cijfers tot nu toe; ze lopen elke nacht bij. Facebook levert geen “opgeslagen”; daar staat een streepje. Varianten van dezelfde advertentie staan op één regel; hun bereik kun je niet optellen, dus daar staat ook een streepje.</p>`;
 }

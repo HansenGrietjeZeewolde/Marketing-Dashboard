@@ -131,7 +131,10 @@ export function renderAdvertenties({ data, query, profile }) {
   const split = splitLocs.map((id) => {
     const kp = (bron) => periodKpis(data.posts, data.accountMonthly, { paid: data.adPaid, location: id, platform: 'samen', months: splitMonths, bron });
     const o = kp('organisch'), b = kp('advertenties');
-    const org = o.unsplit ? 0 : o.views, paid = b.unsplit ? 0 : b.views;
+    // Alleen maanden waarvan Meta de weergaven van het hele account levert, voor beide delen.
+    const ok = o.parts.map((x) => x.views !== null);
+    const add = (k) => (k.unsplit ? 0 : k.parts.reduce((a, x, i) => a + (ok[i] ? x.views : 0), 0));
+    const org = add(o), paid = add(b);
     const t = org + paid;
     return { id, org, paid, po: t ? (org / t) * 100 : 0, pp: t ? (paid / t) * 100 : 0 };
   });

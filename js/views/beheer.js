@@ -100,8 +100,19 @@ export function renderBeheer({ data }) {
     return `<div class="run-row"><span>${esc(when(r.started_at))}</span><span class="muted" title="${esc(err)}">${esc(what)}</span>${pill(s[0], s[1])}</div>`;
   }).join('') || '<p class="small muted">Nog geen ophaalrondes.</p>';
 
+  // ---------- waarschuwing: te lang niet opgehaald ----------
+  const OUD = 26 * 3600000;
+  const late = (t) => !t || Date.now() - new Date(t).getTime() > OUD;
+  const lastOk = (data.syncRuns || []).find((r) => r.status === 'ok' && r.finished_at && !/advertenties/.test(r.triggered_by || ''))?.finished_at;
+  const lastReach = (data.monthTotals || []).map((r) => r.updated_at).filter(Boolean).sort().pop();
+  const warns = [
+    late(lastOk) ? `De cijfers van Facebook en Instagram zijn al meer dan 26 uur niet volledig opgehaald${lastOk ? ` (laatst gelukt: ${when(lastOk)})` : ''}.` : '',
+    data.monthTotals && late(lastReach) ? `Het maandbereik is al meer dan 26 uur niet bijgewerkt${lastReach ? ` (laatst: ${when(lastReach)})` : ''}.` : ''
+  ].filter(Boolean).map((t) => `<div role="alert" class="note" style="background:${WARN[0]};color:${WARN[1]}">${esc(t)}</div>`).join('');
+
   return `
   <div class="page-head"><h1>Beheer</h1><p class="sub">Wie toegang heeft, welke koppelingen actief zijn en wanneer er is opgehaald.</p></div>
+  ${warns}
   ${u.linkMsg ? `<div role="status" class="note">${esc(u.linkMsg)}</div>` : ''}
 
   <section class="card flush" aria-labelledby="toegang">

@@ -29,6 +29,17 @@ export function monthRange(month: string, now = new Date()) {
   return { since, until: Math.max(dayStart(end), since + 3600), day: end };
 }
 
+// Facebook: van de 1e 00:00 UTC tot de 1e van de volgende maand (zo rekent Business Suite), of
+// tot vandaag. Het bereik bestaat vanaf 29 april 2025; de eerste hele maand is mei 2025.
+export function facebookRange(month: string, now = new Date()) {
+  const done = monthRange(month, now);
+  if (!done || month < "2025-05") return null;
+  const [y, m] = month.split("-").map(Number);
+  const since = Date.UTC(y, m - 1, 1);
+  const until = Math.min(Date.UTC(y, m, 1), Date.parse(done.day + "T00:00:00Z") + DAY);
+  return { since: since / 1000, until: until / 1000, day: done.day };
+}
+
 // De vorige en de lopende maand, in Meta's tijd.
 export function defaultMonths(now = new Date()): string[] {
   const [y, m] = laDay(now).split("-").map(Number);
