@@ -13,6 +13,8 @@
 //                    interacties, volgers erbij/eraf, linkklikken), per post:
 //                    bereik, weergaven, likes, reacties, shares, saves,
 //                    volgers, profielbezoeken, kijktijd reels; doelgroep (wekelijks).
+// Daarna per account de maandcijfers (account_month_totals) van de lopende en de vorige
+// maand: uniek bereik over de hele maand en, voor Facebook, de berekende interacties.
 // Cijfers die Meta (nog) niet levert worden overgeslagen, niet als 0 opgeslagen.
 // =====================================================================
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -275,6 +277,131 @@ async function syncInstagram(acc: any, since: Date, until: Date, today: string, 
   return n;
 }
 
+// ---------- Maandcijfers ----------
+// Uniek bereik kun je niet uit dagcijfers optellen: wie op tien dagen iets ziet, zou tien
+// keer meetellen. Daarom vragen we het per kalendermaand op bij Meta.
+const RATE_LIMIT = /limit|too many|\(#4\)|\(#17\)|\(#32\)|\(#613\)|\(#80001\)|\(#80002\)/i;
+const DAY = 86400000;
+const nextMonth = (m: Date) => new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth() + 1, 1));
+const addMonths = (m: Date, n: number) => new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth() + n, 1));
+// Facebook levert unieke kijkers pas vanaf 29 april 2025; mei is de eerste hele maand.
+const FB_REACH_FROM = "2025-05-01";
+
+async function facebookReach(acc: any, start: Date, end: Date) {
+  if (isoDay(start) < FB_REACH_FROM) return null;
+  const body = await graph(`${acc.external_id}/insights`, acc.access_token, {
+    metric: "page_total_media_view_unique", period: "total_over_range", since: unix(start), until: unix(end)
+  });
+  return num(body.data?.[0]?.values?.[0]?.value);
+}
+
+// Instagram staat hooguit 30 dagen tussen since en until toe. Een dag telt mee als zijn
+// begin (middernacht in Californië: 07:00 of 08:00 UTC) binnen de grenzen valt, dus met
+// grenzen op dat tijdstip passen er 31 dagen in. Een verkeerd uur mist hooguit een dag en
+// geeft dan een lager getal; daarom telt bij 31 dagen de hoogste van de twee.
+async function instagramReach(acc: any, start: Date, end: Date) {
+  const get = async (since: number, until: number) => {
+    const body = await graph(`${acc.external_id}/insights`, acc.access_token, {
+      metric: "reach", metric_type: "total_value", period: "day", since: Math.floor(since / 1000), until: Math.floor(until / 1000)
+    });
+    return num(body.data?.[0]?.total_value?.value);
+  };
+  if (end.getTime() - start.getTime() <= 30 * DAY) return get(start.getTime(), end.getTime());
+  const values = await Promise.all([7, 8].map((h) => get(start.getTime() + h * 3600000, start.getTime() + 30 * DAY + h * 3600000)));
+  const known = values.filter((v): v is number => v !== null);
+  return known.length ? Math.max(...known) : null;
+}
+
+// Facebook-interacties: Meta levert "Interacties met content" uit Business Suite niet via de
+// koppeling. We tellen zelf op wat wel per maand bekend is. Het resultaat is lager dan in
+// Business Suite (opgeslagen posts en het delen van oudere posts ontbreken).
+async function facebookInteractions(acc: any, start: Date, end: Date, warn: string[]) {
+  const t = acc.access_token;
+  const from = unix(start), to = unix(end);
+  const inMonth = (iso: string) => { const s = unix(new Date(iso)); return s >= from && s < to; };
+
+  // Likes en andere reacties, op de dag waarop ze gegeven zijn (ook op oudere posts).
+  const daily = await graph(`${acc.external_id}/insights`, t, {
+    metric: "page_actions_post_reactions_total", period: "day", since: from, until: to
+  });
+  const values = daily.data?.[0]?.values;
+  if (!values?.length) return null;
+  const reactions = values.reduce((a: number, v: any) => a + (typeof v.value === "number" ? v.value : sumObj(v.value) ?? 0), 0);
+
+  // Opmerkingen op de datum van de opmerking (posts van het laatste half jaar) en hoe vaak
+  // de posts van deze maand gedeeld zijn.
+  let comments = 0, shares = 0, postReactions = 0;
+  for await (const p of paged(`${acc.external_id}/posts`, t, {
+    fields: `created_time,shares,reactions.summary(true).limit(0),comments.filter(stream).since(${from}).until(${to}).limit(100){created_time}`,
+    since: unix(addMonths(start, -5)), until: to, limit: 50
+  }, () => false)) {
+    let page = p.comments;
+    while (page) {
+      comments += (page.data ?? []).filter((c: any) => inMonth(c.created_time)).length;
+      page = page.paging?.next ? await graph(page.paging.next, t) : null;
+    }
+    if (inMonth(p.created_time)) { shares += p.shares?.count ?? 0; postReactions += p.reactions?.summary?.total_count ?? 0; }
+  }
+  // Vóór begin 2025 geeft Meta 0 reacties terwijl de posts ze wel hebben: niet geleverd.
+  if (!reactions && postReactions) return null;
+
+  // Verhalen: reacties en gedeeld.
+  const stories: string[] = [];
+  for await (const s of paged(`${acc.external_id}/stories`, t, { since: from, until: to, limit: 100 }, () => false)) {
+    if (s.post_id ?? s.id) stories.push(s.post_id ?? s.id);
+  }
+  let storyReactions = 0, storyShares = 0, storyErrors = 0;
+  for (let i = 0; i < stories.length; i += 5) {
+    await Promise.all(stories.slice(i, i + 5).map(async (id) => {
+      try {
+        const body = await graph(`${id}/insights`, t, { metric: "pages_fb_story_thread_lightweight_reactions,pages_fb_story_shares" });
+        for (const m of body.data ?? []) {
+          const v = m.values?.[0]?.value;
+          const n = typeof v === "number" ? v : sumObj(v) ?? 0;
+          if (m.name === "pages_fb_story_shares") storyShares += n; else storyReactions += n;
+        }
+      } catch (e) {
+        if (RATE_LIMIT.test((e as Error).message)) throw e;   // geen half cijfer opslaan
+        storyErrors++;
+      }
+    }));
+  }
+  if (storyErrors) warn.push(`verhalen: van ${storyErrors} van ${stories.length} geen cijfers`);
+  const parts = { reactions, comments, shares, story_reactions: storyReactions, story_shares: storyShares, stories: stories.length, story_errors: storyErrors };
+  return { total: reactions + comments + shares + storyReactions + storyShares, parts };
+}
+
+// Eén maand van één account. Wat lukt wordt bewaard; bij een fout blijft het vorige cijfer staan.
+async function syncMonth(acc: any, month: string, warn: string[]) {
+  const start = new Date(month + "T00:00:00Z");
+  const today = new Date(isoDay(new Date()) + "T00:00:00Z");
+  const end = new Date(Math.min(nextMonth(start).getTime(), today.getTime()));
+  if (end.getTime() - start.getTime() < 2 * DAY) return;   // Meta loopt tot 48 uur achter
+  const save = async (values: Record<string, unknown>) => {
+    const { error } = await db.from("account_month_totals").upsert({
+      account_id: acc.account_id, location_id: acc.location_id, platform: acc.platform, month,
+      ...values, updated_at: new Date().toISOString()
+    }, { onConflict: "account_id,month" });
+    if (error) throw new Error(error.message);
+  };
+  const facebook = acc.platform === "facebook";
+  await save({ reach: facebook ? await facebookReach(acc, start, end) : await instagramReach(acc, start, end) });
+  if (facebook) {
+    const i = await facebookInteractions(acc, start, end, warn);
+    await save({ interactions_calculated: i?.total ?? null, interactions_parts: i?.parts ?? null });
+  }
+}
+
+async function syncMonths(acc: any, months: string[]) {
+  const warn: string[] = [], errors: string[] = [];
+  for (const month of months) {
+    try { await syncMonth(acc, month, warn); }
+    catch (e) { errors.push(`maandcijfers ${month.slice(0, 7)}: ${(e as Error).message}`); }
+  }
+  return { account: acc.account_id, location: acc.location_id, platform: acc.platform,
+    ...(errors.length ? { error: errors.join(" | ") } : {}), warnings: warn.slice(0, 20) };
+}
+
 // ---------- Ingang ----------
 // Eén aanroep per account: elk account krijgt zo een eigen functie-aanroep
 // met eigen tijd- en rekenlimiet. De hoofdaanroep verdeelt alleen het werk.
@@ -326,8 +453,6 @@ async function callOne(acc: any, payload: Record<string, unknown>) {
   }
 }
 
-const RATE_LIMIT = /limit|too many|\(#4\)|\(#17\)|\(#32\)|\(#613\)|\(#80001\)|\(#80002\)/i;
-
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const who = await allowed(req);
@@ -342,6 +467,7 @@ Deno.serve(async (req) => {
   if (who === "intern") {
     const acc = (accounts ?? []).find((a: any) => a.account_id === body.account_id);
     if (!acc) return json({ error: "Onbekend account." }, 404);
+    if (Array.isArray(body.months)) return json(await syncMonths(acc, body.months));
     if (body.from && body.to) return json(await syncOne(acc, new Date(body.from + "T00:00:00Z"), new Date(body.to + "T00:00:00Z"), false));
     return json(await syncOne(acc, addDays(new Date(), -days), new Date(), true));
   }
@@ -352,10 +478,12 @@ Deno.serve(async (req) => {
     if (cErr) return json({ error: cErr.message }, 500);
     const results = await Promise.all((jobs ?? []).map(async (job: any) => {
       const acc = (accounts ?? []).find((a: any) => a.account_id === job.account_id);
-      const out = acc ? await callOne(acc, { from: job.period_start, to: job.period_end }) : { error: "Account niet (meer) gekoppeld" };
+      const task = job.kind === "maand" ? { months: [job.period_start] } : { from: job.period_start, to: job.period_end };
+      const out = acc ? await callOne(acc, task) : { error: "Account niet (meer) gekoppeld" };
       const retry = out.error && RATE_LIMIT.test(out.error) && job.attempts < 6;
       await db.from("backfill_jobs").update({
         status: out.error ? (retry ? "pending" : "error") : "done",
+        ...(retry && job.kind === "maand" ? { not_before: new Date(Date.now() + 30 * 60000).toISOString() } : {}),
         posts: out.posts ?? null, last_error: out.error ?? (out.warnings?.length ? out.warnings.join(" | ").slice(0, 500) : null),
         updated_at: new Date().toISOString()
       }).eq("id", job.id);
@@ -371,6 +499,14 @@ Deno.serve(async (req) => {
 
   const { data: run } = await db.from("sync_runs").insert({ triggered_by: who }).select("id").single();
   const details = await Promise.all((accounts ?? []).map((acc: any) => callOne(acc, { days })));
+  // Maandcijfers pas na de gewone ronde: raakt de verzoeklimiet op, dan zijn de dagcijfers al binnen.
+  const thisMonth = addMonths(new Date(), 0);
+  const months = [addMonths(thisMonth, -1), thisMonth].map(isoDay);
+  await Promise.all((accounts ?? []).map(async (acc: any, i: number) => {
+    const out = await callOne(acc, { months });
+    if (out.error) details[i].error = [details[i].error, out.error].filter(Boolean).join(" | ");
+    if (out.warnings?.length) details[i].warnings = [...(details[i].warnings ?? []), ...out.warnings].slice(0, 20);
+  }));
   const failed = details.filter((d: any) => d.error).length;
   const status = failed === 0 ? "ok" : failed < details.length ? "partial" : "error";
   await db.from("sync_runs").update({ finished_at: new Date().toISOString(), status, details }).eq("id", run?.id);

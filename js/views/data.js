@@ -6,7 +6,7 @@
 // =====================================================================
 import {
   loc, followers, comparableKpis, comparableFollowers, firstFollowerMonth, periodKpis, postsIn, monthlyReach, followerSeries,
-  bestMoments, WEEKDAYS, SLOTS, byType, TYPE_PLURAL, PLATFORM_LABEL, BASIS_LABEL, autoInsights
+  bestMoments, WEEKDAYS, SLOTS, byType, TYPE_PLURAL, PLATFORM_LABEL, BASIS_LABEL, interactionsNote, autoInsights
 } from '../data.js';
 import { parsePeriode, PeriodePicker, FIRST_MONTH, MON, MAAND, monthRange, addMonths, currentMonth, shortMonth } from '../components/periode.js';
 import { LocatieChips, Segment } from '../components/keuze.js';
@@ -53,15 +53,23 @@ export function renderData({ data, location, query }) {
     folC?.partial ? `vergelijking alleen ${platform === 'samen' && folC.platforms.length === 1 ? platNames(folC.platforms) : 'accounts met een stand in beide maanden'}` : '',
     fol.total !== null ? `eind ${shortMonth(p.tot)}` : 'Komt binnen via de Meta-koppeling'
   ].filter(Boolean).join(' · ');
-  const reachNote = p.months.length > 1 ? 'Som van de maanden' : BASIS_LABEL[k.basis];
+  const reachNote = [BASIS_LABEL[k.basis], bron === 'alle' ? '' : 'inclusief advertenties, want Meta kan bereik niet splitsen'].filter(Boolean).join('; ');
+  const intLabel = platform === 'facebook' && bron !== 'advertenties' ? 'Interacties (berekend)' : 'Interacties';
+  const intNote = bron === 'advertenties' ? 'Volgens de advertentiecijfers van Meta'
+    : bron === 'organisch' && platform !== 'instagram' ? 'Facebook-interacties zijn niet te splitsen in organisch en betaald'
+    : k.interactions === null ? 'Meta levert niet voor alle gekozen maanden en accounts interacties' : interactionsNote(platform);
+  const erLabel = platform === 'samen' ? 'Engagement rate (Instagram)' : 'Engagement rate';
+  const erNote = platform === 'facebook' ? 'Niet te berekenen: het interactiecijfer van Facebook is onvolledig'
+    : bron !== 'alle' ? 'Niet te berekenen: bereik is niet te splitsen'
+    : k.er === null ? 'Interacties en bereik zijn niet voor alle gekozen maanden bekend' : 'Interacties ÷ bereik, alleen Instagram';
   const kpis = [
     KpiKaart({ label: 'Volgers', value: nl(fol.total), cmpLabel: p.cmpOn ? shortMonth(p.ctot) + (folC?.partial ? ' (deels)' : '') : '', cmpValue: nl(folC?.p),
       delta: folC?.any ? deltaAbs(folC.c, folC.p) : { text: '', dir: 'none' }, note: folNote }),
     KpiKaart({ label: 'Weergaven', value: unk ? '–' : nl(k.views), cmpLabel: cmpLbl, cmpValue: unk ? '–' : nl(cv('views')), delta: unk ? {} : dd('views'), note: `${nl(k.posts)} posts` }),
-    KpiKaart({ label: 'Bereik', value: nl(k.reach), cmpLabel: cmpLbl, cmpValue: nl(cv('reach')), delta: dd('reach'), note: bron === 'alle' ? reachNote : 'Totaal: Meta kan bereik niet splitsen' }),
-    KpiKaart({ label: 'Interacties', value: unk ? '–' : nl(k.interactions), cmpLabel: cmpLbl, cmpValue: unk ? '–' : nl(cv('interactions')), delta: unk ? {} : dd('interactions'), note: 'Likes, reacties, gedeeld, opgeslagen' }),
-    KpiKaart({ label: 'Engagement rate', value: unk ? '–' : pct(k.er), cmpLabel: cmpLbl, cmpValue: unk ? '–' : pct(cv('er')),
-      delta: unk || !cmp?.any ? {} : deltaPt(cmp.c.er, cmp.p.er), note: 'Interacties ÷ bereik' })
+    KpiKaart({ label: 'Bereik', value: nl(k.reach), cmpLabel: cmpLbl, cmpValue: nl(cv('reach')), delta: dd('reach'), note: reachNote }),
+    KpiKaart({ label: intLabel, value: unk ? '–' : nl(k.interactions), cmpLabel: cmpLbl, cmpValue: unk ? '–' : nl(cv('interactions')), delta: unk ? {} : dd('interactions'), note: intNote }),
+    KpiKaart({ label: erLabel, value: unk ? '–' : pct(k.er), cmpLabel: cmpLbl, cmpValue: unk ? '–' : pct(cv('er')),
+      delta: unk || !cmp?.any ? {} : deltaPt(cmp.c.er, cmp.p.er), note: erNote })
   ].join('');
 
   // ---------- bereik per maand ----------
@@ -71,16 +79,22 @@ export function renderData({ data, location, query }) {
   const inCmp = (m) => p.cmpOn && m >= p.cvan && m <= p.ctot;
   const bars = barMonths.map((m, i) => ({
     value: reach[i], color: inMain(m) ? C_MAIN : inCmp(m) ? C_CMP : C_REST,
-    name: MON[Number(m.slice(5)) - 1].slice(0, 1), title: `${shortMonth(m)}: ${nl(reach[i])} bereik`
+    name: MON[Number(m.slice(5)) - 1].slice(0, 1), title: `${shortMonth(m)}: ${reach[i] === null ? 'bereik niet bekend' : `${nl(reach[i])} bereik`}`
   }));
   const groups = [...new Set(barMonths.map((m) => m.slice(0, 4)))].map((y) => ({ label: y, span: barMonths.filter((m) => m.startsWith(y)).length }));
-  const range = (pred) => { const v = barMonths.map((m, i) => (pred(m) ? reach[i] : null)).filter((x) => x !== null); return { t: v.reduce((a, b) => a + b, 0), n: v.length }; };
+  // Totaal alleen als elke maand bekend is; het gemiddelde gaat over de maanden die bekend zijn.
+  const range = (pred) => {
+    const all = barMonths.map((m, i) => (pred(m) ? { v: reach[i] } : null)).filter(Boolean);
+    const v = all.map((x) => x.v).filter((x) => x !== null);
+    const t = v.reduce((a, b) => a + b, 0);
+    return { t: v.length && v.length === all.length ? t : null, n: v.length, months: all.length, avg: v.length ? t / v.length : null };
+  };
   const A = range(inMain), B = range(inCmp);
-  const avgA = A.n ? A.t / A.n : 0, avgB = B.n ? B.t / B.n : 0;
-  const dAvg = deltaPct(avgA, avgB);
+  const dAvg = deltaPct(A.avg, B.avg);
+  const perMonth = (r) => (r.n ? `${nl(r.avg)} per maand${r.n < r.months ? ` (${r.n} van ${r.months} maanden bekend)` : ''}` : 'Niet bekend');
   const sumBox = `<div class="sumbox ${p.cmpOn ? '' : 'one'}">
-      <div><span class="l">Bereik ${esc(p.label)}</span><span class="v">${nl(A.t)}</span><span class="l">${nl(avgA)} per maand</span></div>
-      ${p.cmpOn ? `<div><span class="l">Bereik ${esc(p.cmpLabel)}</span><span class="v">${B.n ? nl(B.t) : '–'}</span><span class="l">${B.n ? nl(avgB) + ' per maand' : 'Geen gegevens van vóór ' + esc(shortMonth(FIRST_MONTH))}</span></div>
+      <div><span class="l">Bereik ${esc(p.label)}</span><span class="v">${nl(A.t)}</span><span class="l">${perMonth(A)}</span></div>
+      ${p.cmpOn ? `<div><span class="l">Bereik ${esc(p.cmpLabel)}</span><span class="v">${nl(B.t)}</span><span class="l">${B.months ? perMonth(B) : 'Geen gegevens van vóór ' + esc(shortMonth(FIRST_MONTH))}</span></div>
       <div><span class="l">Verschil per maand</span><span class="v ${dAvg.dir}">${dAvg.text || '–'}</span><span class="l">Gemiddelden, dus ook bij verschillende lengtes</span></div>` : ''}
     </div>`;
   const legend = `<div class="legend"><span><span class="sw main" aria-hidden="true"></span>${esc(p.label)}</span>${p.cmpOn ? `<span><span class="sw cmp" aria-hidden="true"></span>${esc(p.cmpLabel)}</span>` : ''}</div>`;
@@ -143,7 +157,7 @@ export function renderData({ data, location, query }) {
       ${cell(unk ? '–' : nl(t.interactions))}${cell(unk ? '–' : pct(t.er))}</tr>`;
   const locTable = `<div class="scroll"><table class="dtable" style="min-width:860px">
       <thead><tr><th>Locatie</th><th class="r">Volgers</th><th class="r">Posts</th><th class="r">Weergaven</th><th class="r">Bereik ${esc(p.label)}</th>
-      ${p.cmpOn ? `<th class="r">Bereik ${esc(p.cmpLabel)}</th><th class="r">Verschil</th>` : ''}<th class="r">Interacties</th><th class="r">Eng. rate</th></tr></thead>
+      ${p.cmpOn ? `<th class="r">Bereik ${esc(p.cmpLabel)}</th><th class="r">Verschil</th>` : ''}<th class="r">${intLabel}</th><th class="r">${platform === 'samen' ? 'Eng. rate (Instagram)' : 'Eng. rate'}</th></tr></thead>
       <tbody>${locRows.map((r) => rowHtml(r.l.short, r.l.color, r.t, r.c, r.f)).join('')}
       ${location === 'alle' && shown.length > 1 ? rowHtml('Totaal', '', tot, totC, totFol, true) : ''}</tbody></table></div>`;
 
@@ -162,7 +176,6 @@ export function renderData({ data, location, query }) {
 
   // ---------- wat werkt per soort post ----------
   const cur = postsIn(data.posts, { ...sel, months: p.months, bron });
-  const prev = p.cmpOn ? postsIn(data.posts, { ...sel, months: p.cmonths, bron }) : [];
   const types = byType(cur);
   const maxT = Math.max(1, ...types.map((t) => t.avgReach));
   const typeRows = types.length ? types.map((t) => `<div class="type-row">
@@ -171,13 +184,14 @@ export function renderData({ data, location, query }) {
       <span class="r b">${nl(t.avgReach)}</span></div>`).join('') : '<p class="empty">Geen posts in deze periode.</p>';
   const stored = p.months.length === 1 && bron === 'alle' && platform === 'samen'
     ? data.summaries.find((s) => s.month.slice(0, 7) === p.tot && s.location_key === location && s.screen === 'overzicht') : null;
-  const bullets = stored ? stored.bullets : autoInsights({ posts: cur, prevPosts: prev, location, screen: 'overzicht' });
+  const bullets = stored ? stored.bullets : autoInsights({
+    posts: cur, locations: location === 'alle' ? locRows.map((r) => ({ name: r.l.name, k: r.t })) : [], total: tot, cmp, cmpLabel: p.cmpLabel });
 
   // ---------- download ----------
   const make = () => {
     const per = (r, name, t, c, f) => ({ Locatie: name, Volgers: f.total, Posts: t.posts, Weergaven: unk ? null : t.views, [`Bereik ${p.label}`]: t.reach,
       ...(p.cmpOn ? { [`Bereik ${p.cmpLabel}`]: c?.any ? c.p.reach : null, 'Verschil %': c?.any && c.p.reach ? Math.round(((c.c.reach - c.p.reach) / c.p.reach) * 1000) / 10 : null } : {}),
-      Interacties: unk ? null : t.interactions, 'Engagement rate %': unk || t.er === null ? null : Math.round(t.er * 10000) / 100 });
+      [intLabel]: unk ? null : t.interactions, [`${erLabel} %`]: unk || t.er === null ? null : Math.round(t.er * 10000) / 100 });
     const kRow = (label, v, c) => ({ Cijfer: label, [p.label]: v, ...(p.cmpOn ? { [p.cmpLabel]: c } : {}) });
     return {
       filename: `data-overzicht ${p.label}.xlsx`,
@@ -185,9 +199,10 @@ export function renderData({ data, location, query }) {
       sheets: [
         { name: 'Kerncijfers', rows: [
           kRow('Volgers', fol.total, folC?.p ?? null), kRow('Weergaven', unk ? null : k.views, unk ? null : cv('views')),
-          kRow('Bereik', k.reach, cv('reach')), kRow('Interacties', unk ? null : k.interactions, unk ? null : cv('interactions')),
-          kRow('Engagement rate %', unk || k.er === null ? null : Math.round(k.er * 10000) / 100, unk || cv('er') === null ? null : Math.round(cv('er') * 10000) / 100),
-          { Cijfer: `Filters: ${location === 'alle' ? 'alle locaties' : loc(location).name} · ${platform === 'samen' ? 'Facebook en Instagram' : PLATFORM_LABEL[platform]} · ${BRON.find(([b]) => b === bron)[1]}` }
+          kRow('Bereik', k.reach, cv('reach')), kRow(intLabel, unk ? null : k.interactions, unk ? null : cv('interactions')),
+          kRow(`${erLabel} %`, unk || k.er === null ? null : Math.round(k.er * 10000) / 100, unk || cv('er') === null ? null : Math.round(cv('er') * 10000) / 100),
+          { Cijfer: `Filters: ${location === 'alle' ? 'alle locaties' : loc(location).name} · ${platform === 'samen' ? 'Facebook en Instagram' : PLATFORM_LABEL[platform]} · ${BRON.find(([b]) => b === bron)[1]}` },
+          { Cijfer: `Bereik: ${reachNote}` }, { Cijfer: `${intLabel}: ${intNote}` }, { Cijfer: `${erLabel}: ${erNote}` }
         ] },
         { name: 'Per locatie', rows: [...locRows.map((r) => per(r, r.l.name, r.t, r.c, r.f)), ...(location === 'alle' && shown.length > 1 ? [per(null, 'Totaal', tot, totC, totFol)] : [])] },
         { name: 'Bereik per maand', rows: barMonths.map((m, i) => ({ Maand: m, Bereik: reach[i] })) },
@@ -198,7 +213,7 @@ export function renderData({ data, location, query }) {
 
   // ---------- melding bron ----------
   const srcNote = bron === 'alle' ? '' : `<div role="note" class="note">${esc(bron === 'organisch'
-    ? 'Organisch: weergaven en interacties van het hele account min wat de advertenties in diezelfde maand opleverden (minimaal 0). Posts: zonder advertenties. Volgers en bereik kan Meta niet splitsen, die blijven het totaal.'
+    ? 'Organisch: weergaven en interacties van het hele account min wat de advertenties in diezelfde maand opleverden (minimaal 0). Voor Facebook-interacties kan dat niet, die staan op “–”. Posts: zonder advertenties. Volgers en bereik kan Meta niet splitsen, die blijven het totaal.'
     : 'Advertenties: de betaalde weergaven en interacties uit de advertentiecijfers, in de maand waarin ze vertoond zijn, en de advertentieposts. Volgers en bereik kan Meta niet splitsen, die blijven het totaal. Uitgaven en kosten staan op het tabblad Advertenties.')}${unk
     ? ' De advertentiecijfers konden niet geladen worden; weergaven en interacties staan daarom op “–”.' : ''}</div>`;
 
@@ -222,6 +237,7 @@ export function renderData({ data, location, query }) {
       <div class="card-head"><h2>Bereik per maand</h2>${legend}</div>
       ${Staafgrafiek({ bars, groups, ariaLabel: `Bereik per maand van ${shortMonth(FIRST_MONTH)} tot en met ${shortMonth(now)}` })}
       ${sumBox}
+      <p class="small muted">Uniek bereik per kalendermaand${platform === 'samen' || location === 'alle' ? ', opgeteld over ' + [platform === 'samen' ? 'platforms' : '', location === 'alle' ? 'locaties' : ''].filter(Boolean).join(' en ') : ''}. Wie in meer maanden${platform === 'samen' || location === 'alle' ? ', locaties of platforms' : ''} bereikt is, telt vaker mee. Zonder staaf: niet door Meta geleverd (Facebook vanaf mei 2025).</p>
     </div>
     <div class="card">
       <div class="card-head"><h2>Verloop volgers</h2><span class="small muted">${esc(scopeText)} · eind van de maand</span></div>

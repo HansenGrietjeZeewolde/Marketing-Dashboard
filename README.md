@@ -74,6 +74,13 @@ Hans & Grietje. Schema, functies en nachtelijke taak staan er al in.
   (vanaf 100 volgers).
 - Facebook per post: weergaven, kijkers (unieke weergaven), reacties,
   opmerkingen, deelacties, klikken, videokijktijd. **Geen saves.**
+- **Bereik per maand** (`account_month_totals.reach`): uniek over de hele kalendermaand,
+  rechtstreeks van Meta. Nooit dagen optellen: dan telt dezelfde persoon elke dag opnieuw
+  mee. Facebook levert dit vanaf mei 2025; ontbreekt het, dan staat er "–".
+- **Facebook-interacties** (`account_month_totals.interactions_calculated`): "Interacties met
+  content" uit Business Suite zit niet in de API. `meta-sync` telt zelf reacties,
+  opmerkingen, gedeeld en verhalen op. Dat is lager dan in Business Suite, dus er
+  is geen engagement rate en geen organisch deel voor Facebook.
 - Cijfers lopen tot 48 uur achter; Meta bewaart maximaal 2 jaar. Daarom slaat
   het systeem elke dag een momentopname op (`post_metrics`, `account_daily`).
 

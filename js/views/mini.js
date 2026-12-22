@@ -4,7 +4,7 @@
 // tegenover de maand ervoor) · bereik per maand · best bekeken posts.
 // Adres: #/mini/bb?mp=3   (mp: 1 = laatste maand, 3, 6, jaar, alles)
 // =====================================================================
-import { loc, monthKpis, followers, postsIn, dayLabel, TYPE_LABEL, PLATFORM_LABEL } from '../data.js';
+import { loc, monthKpis, followers, postsIn, dayLabel, TYPE_LABEL, PLATFORM_LABEL, interactionsNote } from '../data.js';
 import { FIRST_MONTH, MON, monthRange, addMonths, currentMonth, shortMonth } from '../components/periode.js';
 import { LOCATIE_KLEUR } from '../components/keuze.js';
 import { esc, attr, nl } from '../components/opmaak.js';
@@ -47,7 +47,7 @@ export function renderMini({ data, location, query }) {
     const txt = abs ? nl(Math.abs(a - b)) : `${nl(Math.abs(a / b - 1) * 100, 1)}%`;
     return `<span class="mini-d ${up ? 'up' : 'down'}">${up ? '▲ +' : '▼ −'}${txt} vs ${esc(prevName)}</span>`;
   };
-  const has = (k) => k.posts > 0 || k.basis === 'account' || k.parts.length > 0;
+  const has = (k) => k.parts.length > 0;
   const kpi = (label, v, d) => `<div class="mini-kpi"><span class="kpi-label">${esc(label)}</span><span class="mini-v">${esc(nl(v))}</span>${d}</div>`;
   const kpis = [
     kpi('Volgers', fc, delta(fc, fp, true)),
@@ -61,11 +61,14 @@ export function renderMini({ data, location, query }) {
   const shown = monthRange(addMonths(last, -(take - 1)), last).filter((m) => m >= FIRST_MONTH);
   const reach = shown.map((m) => monthKpis(data.posts, data.accountMonthly, { ...sel, month: m }).reach);
   const selFrom = shown.length - Math.min(n, shown.length);
-  const max = Math.max(1, ...reach);
+  const max = Math.max(1, ...reach.map((v) => v || 0));
   const X = (i) => (shown.length === 1 ? 320 : 30 + i * (580 / (shown.length - 1)));
   const Y = (v) => 180 - (v / max) * 150;
-  const pts = reach.map((v, i) => ({ x: Math.round(X(i)), y: Math.round(Y(v)), v, m: shown[i], sel: i >= selFrom, lastPt: i === shown.length - 1 }));
-  const selList = pts.slice(selFrom).length === 1 ? [pts[selFrom], pts[selFrom]] : pts.slice(selFrom);
+  // Maanden zonder uniek bereik van Meta krijgen geen punt.
+  const slots = reach.map((v, i) => ({ x: Math.round(X(i)), y: v === null ? null : Math.round(Y(v)), v, m: shown[i], sel: i >= selFrom, lastPt: i === shown.length - 1 }));
+  const pts = slots.filter((p) => p.v !== null);
+  const selPts = pts.filter((p) => p.sel);
+  const selList = selPts.length === 1 ? [selPts[0], selPts[0]] : selPts;
   const line = (list) => list.map((p) => `${p.x},${p.y}`).join(' ');
   const area = selList.length ? `${selList[0].x},190 ${line(selList)} ${selList[selList.length - 1].x},190` : '';
   const nameOf = (m, i) => `${MON[Number(m.slice(5)) - 1]}${i === 0 || m.endsWith('-01') ? ` '${m.slice(2, 4)}` : ''}`;
@@ -77,25 +80,29 @@ export function renderMini({ data, location, query }) {
         <polyline points="${line(selList)}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></polyline>
         ${pts.map((p) => `<circle cx="${p.x}" cy="${p.y}" r="${p.lastPt ? 6 : 4}" fill="${p.sel ? color : '#C9BEDA'}" stroke="#FFFFFF" stroke-width="2"><title>${esc(shortMonth(p.m))}: ${esc(nl(p.v))}</title></circle>`).join('')}
       </svg>
-      ${pts.map((p, i) => `<span aria-hidden="true" class="mini-pl" style="left:${(p.x / 640 * 100).toFixed(2)}%;top:${((p.y - 8) / 220 * 100).toFixed(2)}%;font-weight:${p.sel ? 700 : 500};color:${p.sel ? '#2B1E3F' : '#6B5E7A'}">${esc(k1(p.v))}</span>
+      ${slots.map((p, i) => `<span aria-hidden="true" class="mini-pl" style="left:${(p.x / 640 * 100).toFixed(2)}%;top:${(((p.y ?? 180) - 8) / 220 * 100).toFixed(2)}%;font-weight:${p.sel ? 700 : 500};color:${p.sel ? '#2B1E3F' : '#6B5E7A'}">${p.v === null ? '–' : esc(k1(p.v))}</span>
         <span aria-hidden="true" class="mini-xl" style="left:${(p.x / 640 * 100).toFixed(2)}%">${esc(nameOf(p.m, i))}</span>`).join('')}
     </div>` : '<p class="small muted">Nog geen bereik bekend voor deze maanden.</p>';
 
   // ---------- kernzin ----------
-  const sumSel = reach.slice(selFrom).reduce((a, b) => a + b, 0);
   let headline;
-  if (n === 1) {
+  if (n === 1 && cur.reach === null) {
+    headline = `${name}: het bereik van ${longMonth(last)} is nog niet bekend.`;
+  } else if (n === 1) {
     const yearMonths = monthRange(`${last.slice(0, 4)}-01`, last).filter((m) => m >= FIRST_MONTH);
     const yearReach = yearMonths.map((m) => monthKpis(data.posts, data.accountMonthly, { ...sel, month: m }).reach);
-    const best = yearReach.length > 2 && cur.reach >= Math.max(...yearReach) && cur.reach > 0;
+    const best = yearReach.length > 2 && cur.reach >= Math.max(...yearReach.map((v) => v || 0)) && cur.reach > 0;
     const ratio = prev.reach ? cur.reach / prev.reach : null;
     const vs = ratio === null ? '' : ratio >= 1.8 ? `, bijna ${nl(Math.round(ratio))}× zoveel als in ${MAAND[Number(addMonths(last, -1).slice(5)) - 1]}`
       : `, ${ratio >= 1 ? '+' : '−'}${nl(Math.abs(ratio - 1) * 100, 1)}% tegenover ${MAAND[Number(addMonths(last, -1).slice(5)) - 1]}`;
-    headline = best ? `Het beste bereik van het jaar: ${nl(cur.reach)} mensen bereikt in ${MAAND[Number(last.slice(5)) - 1]}${vs}.`
+    headline = best ? `Het beste bereik van het jaar: ${nl(cur.reach)} in ${MAAND[Number(last.slice(5)) - 1]}${vs}.`
       : `${name}: ${nl(cur.reach)} bereik in ${longMonth(last)}${vs}.`;
   } else {
-    const bi = reach.slice(selFrom).indexOf(Math.max(...reach.slice(selFrom)));
-    headline = `${nl(sumSel)} bereik opgeteld over ${perLabel.toLowerCase()}; ${MAAND[Number(shown[selFrom + bi].slice(5)) - 1]} was de sterkste maand.`;
+    const total = selPts.reduce((a, p) => a + p.v, 0);
+    const top = [...selPts].sort((a, b) => b.v - a.v)[0];
+    const part = selPts.length < n ? ` (${selPts.length} van ${n} maanden bekend)` : '';
+    headline = top ? `${nl(total)} bereik opgeteld over ${perLabel.toLowerCase()}${part}; ${MAAND[Number(top.m.slice(5)) - 1]} was de sterkste maand.`
+      : `${name}: het bereik over ${perLabel.toLowerCase()} is nog niet bekend.`;
   }
 
   // ---------- best bekeken posts ----------
@@ -131,6 +138,6 @@ export function renderMini({ data, location, query }) {
     <section aria-label="Kerncijfers ${esc(longMonth(last))}" class="mini-kpis">${kpis}</section>
     <section class="card"><h2 style="font-size:17px">Bereik per maand</h2>${chart}</section>
     <section class="card" style="gap:4px"><h2 style="font-size:17px;margin-bottom:8px">Best bekeken posts</h2>${topHtml}</section>
-    <p class="small muted">Cijfers van ${esc(longMonth(last))} tegenover ${esc(longMonth(addMonths(last, -1)))}. Volgers: Facebook en Instagram samen. Bereik zoals in het Data-overzicht, Facebook en Instagram samen. Vragen over de cijfers? Neem contact op met marketing.</p>
+    <p class="small muted">Cijfers van ${esc(longMonth(last))} tegenover ${esc(longMonth(addMonths(last, -1)))}. Volgers: Facebook en Instagram samen. Bereik: uniek per maand, Facebook en Instagram${location === 'alle' ? ' en alle locaties' : ''} opgeteld, dus dezelfde persoon kan vaker meetellen. Interacties: ${esc(interactionsNote('samen'))}. Vragen over de cijfers? Neem contact op met marketing.</p>
   </div>`;
 }
