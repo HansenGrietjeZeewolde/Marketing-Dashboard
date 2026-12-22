@@ -1,4 +1,4 @@
--- Na migratie 20261222220000. Eenmalig alle Facebook-posts vanaf januari 2025; daarna houdt
+-- Uitgevoerd op 22 december 2026, na migratie 20261222220000. Eenmalig alle Facebook-posts vanaf januari 2025; daarna houdt
 -- meta-sync de posts van de laatste 35 dagen (zondag 90) bij.
 -- Stap 1. 4 pagina's x 8 kwartalen = 32 leesverzoeken. Noteer het laagste en hoogste nummer.
 select min(id) as van, max(id) as tot, count(*) as aantal from (
