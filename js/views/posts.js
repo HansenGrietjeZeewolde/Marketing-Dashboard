@@ -176,5 +176,5 @@ export function renderPosts({ data, location, query }) {
     </div>
     ${table}
   </section>
-  <p class="small muted">Cijfers tot nu toe; ze worden elke dag bijgewerkt.${data.collabs ? '' : ' Instagram-samenwerkingen van andere accounts staan hier nog niet bij.'} Facebook levert geen “opgeslagen”; daar staat een streepje. Varianten van dezelfde advertentie staan op één regel; hun bereik kun je niet optellen, dus daar staat ook een streepje.</p>`;
+  <p class="small muted">Cijfers tot nu toe; ze worden elke dag bijgewerkt.${data.collabs ? '' : ' Instagram-samenwerkingen van andere accounts staan hier nog niet bij.'} Facebook levert geen “opgeslagen”; daar staat een streepje, en de interacties zijn daardoor lager dan in Meta. Varianten van dezelfde advertentie staan op één regel; hun bereik kun je niet optellen, dus daar staat ook een streepje.</p>`;
 }

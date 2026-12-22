@@ -79,6 +79,8 @@ Hans & Grietje. Schema, functies en nachtelijke taak staan er al in.
   vergeleken. Instagram-weergaven en -interacties zijn er vanaf september 2025.
 - **Facebook-interacties** staan op “–”: het dagcijfer van Meta telt ook klikken mee. De
   engagement rate is er alleen voor Instagram.
+- **Interacties per Facebook-post** (`fb_post_activity`): likes, reacties en gedeeld, ook op
+  gedeelde berichten. Zonder opgeslagen, dus lager dan in Business Suite.
 - **Samenwerkingen** (`collab_posts`, functie `meta-samenwerkingen`): Instagram-posts van een
   ander account waar wij medeauteur van zijn. Meta geeft daarvan geen bereik, en weergaven
   alleen bij reels. Ze staan apart van de eigen posts en tellen nergens anders mee.

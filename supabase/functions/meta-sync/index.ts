@@ -171,7 +171,7 @@ async function syncFacebook(acc: any, since: Date, until: Date, today: string, w
 
     const isVideo = media_type === "reel" || media_type === "video";
     const ins = await insights(p.id, t, [
-      "post_media_view", "post_total_media_view_unique", "post_clicks", "post_reactions_by_type_total",
+      "post_media_view", "post_total_media_view_unique", "post_clicks", "post_reactions_by_type_total", "post_activity_by_action_type",
       ...(isVideo ? ["post_video_avg_time_watched", "post_video_view_time_organic", "post_video_views_organic"] : [])
     ], { period: "lifetime" }, warn);
 
@@ -188,6 +188,15 @@ async function syncFacebook(acc: any, since: Date, until: Date, today: string, w
       watch_time_avg_sec: ins.post_video_avg_time_watched != null ? ins.post_video_avg_time_watched / 1000 : null,
       watch_time_total_sec: ins.post_video_view_time_organic != null ? ins.post_video_view_time_organic / 1000 : null
     }, { onConflict: "post_id,captured_on" });
+    // Ruimere telling, dichter bij Business Suite (zonder opgeslagen). Apart bewaard.
+    const act = ins.post_activity_by_action_type;
+    if (act && typeof act === "object") {
+      const { error: aErr } = await db.from("fb_post_activity").upsert({
+        post_id: post.id, location_id: acc.location_id,
+        likes: act.like ?? 0, comments: act.comment ?? 0, shares: act.share ?? 0, updated_at: new Date().toISOString()
+      }, { onConflict: "post_id" });
+      if (aErr) warn.push(`interacties per post: ${aErr.message}`);
+    }
     n++;
   }
   return n;

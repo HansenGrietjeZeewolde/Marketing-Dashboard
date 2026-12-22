@@ -62,6 +62,20 @@ export function followers(accountMonthly, { location = 'alle', month, platform =
   };
 }
 
+// Facebook-posts: de ruimere telling van likes, reacties en gedeeld (fb_post_activity). Bestaat
+// die niet, dan blijft het cijfer van de post zelf staan. Nooit lager dan wat al bekend was.
+export function mergeFbActivity(posts, activity) {
+  if (!activity?.length) return posts;
+  const by = new Map(activity.map((a) => [a.post_id, a]));
+  return posts.map((p) => {
+    const a = p.platform === 'facebook' ? by.get(p.id) : null;
+    if (!a) return p;
+    const top = (k) => Math.max(Number(p[k]) || 0, Number(a[k]) || 0);
+    const likes = top('likes'), comments = top('comments'), shares = top('shares');
+    return { ...p, likes, comments, shares, interactions: Math.max(Number(p.interactions) || 0, likes + comments + shares) };
+  });
+}
+
 // Maandcijfers van Meta (account_month_totals) aan de maandrijen van account_monthly hangen:
 // reach_month = uniek bereik over de hele maand. Bestaat de tabel nog niet of ontbreekt een
 // maand, dan blijft het null en toont het dashboard "–".
