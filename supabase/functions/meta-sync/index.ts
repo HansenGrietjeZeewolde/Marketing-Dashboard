@@ -1,8 +1,8 @@
 // =====================================================================
-// meta-sync — haalt elke nacht de cijfers op bij Meta
+// meta-sync — haalt elke dag (09:30 UTC) de cijfers op bij Meta
 // ---------------------------------------------------------------------
 // Aanroep:  POST /functions/v1/meta-sync   body: { "days": 35 }
-//   - door de nachtelijke cron (header x-sync-secret, gecontroleerd tegen Vault), of
+//   - door de dagelijkse cron (header x-sync-secret, gecontroleerd tegen Vault), of
 //   - door een beheerder via de knop in het dashboard.
 //   body { "mode": "backfill-step" } werkt de wachtrij voor de historie af.
 // Per gekoppeld account:
@@ -86,6 +86,18 @@ const sumObj = (o: unknown) => (o && typeof o === "object" ? Object.values(o as 
 const breakdown = (tv: any, key: string) =>
   tv?.breakdowns?.[0]?.results?.find((r: any) => r.dimension_values?.[0] === key)?.value ?? null;
 
+// Interacties van oude dagen blijven staan: Meta telt sinds december 2026 anders, ook met
+// terugwerkende kracht. Alleen de laatste RECENT dagen, of een dag zonder cijfer, krijgen een
+// nieuwe waarde. Bij een historische periode (wachtrij) telt ook een recente dag als oud.
+const RECENT = 7;
+async function lockedDays(accountId: string, from: string, today: string, regular: boolean) {
+  const limit = regular ? isoDay(addDays(new Date(today + "T00:00:00Z"), -RECENT)) : today;
+  const { data, error } = await db.from("account_daily").select("day")
+    .eq("account_id", accountId).gte("day", from).lt("day", limit).not("total_interactions", "is", null);
+  if (error) throw error;   // niet weten = niet schrijven
+  return new Set((data ?? []).map((r: any) => r.day));
+}
+
 // ---------- Facebook-pagina ----------
 // regular = gewone ronde (tot nu); anders een historische periode [since, until).
 async function syncFacebook(acc: any, since: Date, until: Date, today: string, warn: string[], regular: boolean) {
@@ -123,8 +135,15 @@ async function syncFacebook(acc: any, since: Date, until: Date, today: string, w
     const { followers_total: _f, ...rest } = r; return rest;
   });
   if (older.length) {
-    const { error: dErr } = await db.from("account_daily").upsert(older, { onConflict: "account_id,day" });
-    if (dErr) throw dErr;
+    const locked = await lockedDays(acc.account_id, older.map((r: any) => r.day).sort()[0], today, regular);
+    // Twee groepen: een ontbrekende kolom in een gemengde lijst zou als leeg worden opgeslagen.
+    const open = older.filter((r: any) => !locked.has(r.day));
+    const shut = older.filter((r: any) => locked.has(r.day)).map((r: any) => { const { total_interactions: _t, ...rest } = r; return rest; });
+    for (const group of [open, shut]) {
+      if (!group.length) continue;
+      const { error: dErr } = await db.from("account_daily").upsert(group, { onConflict: "account_id,day" });
+      if (dErr) throw dErr;
+    }
   }
   if (regular) await db.from("account_daily").upsert(days[today], { onConflict: "account_id,day" });
 
@@ -180,8 +199,8 @@ async function syncInstagram(acc: any, since: Date, until: Date, today: string, 
   const user = await graph(acc.external_id, t, { fields: "followers_count,username" });
   await db.from("social_accounts").update({ handle: user.username }).eq("id", acc.account_id);
 
-  // Dagcijfers: Instagram levert ze per dag. Elke ronde de laatste 3 dagen opnieuw
-  // (Meta loopt tot 48 uur achter) plus maximaal 20 nog ontbrekende dagen binnen
+  // Dagcijfers: Instagram levert ze per dag. Elke ronde de laatste 7 dagen opnieuw
+  // (Meta stelt cijfers nog dagen bij) plus maximaal 20 nog ontbrekende dagen binnen
   // het venster, zodat de geschiedenis in een paar rondes vanzelf compleet wordt.
   const windowStart = isoDay(new Date(Math.max(since.getTime(), Date.now() - 89 * 86400000)));
   const { data: have } = await db.from("account_daily").select("day")
@@ -190,27 +209,35 @@ async function syncInstagram(acc: any, since: Date, until: Date, today: string, 
   const recentDays: string[] = [], missing: string[] = [];
   for (let d = new Date(windowStart + "T00:00:00Z"); isoDay(d) < today; d = addDays(d, 1)) {
     const day = isoDay(d);
-    if (day >= isoDay(addDays(new Date(today + "T00:00:00Z"), -3))) recentDays.push(day);
+    if (day >= isoDay(addDays(new Date(today + "T00:00:00Z"), -RECENT))) recentDays.push(day);
     else if (!haveSet.has(day)) missing.push(day);
   }
   // Historische periode: gewoon elke dag van die periode (tot gisteren).
   const periodDays: string[] = [];
   if (!regular) for (let d = new Date(isoDay(since) + "T00:00:00Z"); d < until && isoDay(d) < today; d = addDays(d, 1)) periodDays.push(isoDay(d));
-  for (const day of regular ? [...missing.slice(-20), ...recentDays] : periodDays) {
+  const todo = regular ? [...missing.slice(-20), ...recentDays] : periodDays;
+  const locked = todo.length ? await lockedDays(acc.account_id, todo[0], today, regular) : new Set();
+  for (const day of todo) {
     const d0 = new Date(day + "T00:00:00Z");
     const p = { period: "day", metric_type: "total_value", since: unix(d0), until: unix(addDays(d0, 1)) };
     const base = await insights(acc.external_id, t, ["views", "accounts_engaged", "total_interactions", "profile_links_taps"], p, warn);
     const reach = await insights(acc.external_id, t, ["reach"], { ...p, breakdown: "follow_type" }, warn);
     const follows = await insights(acc.external_id, t, ["follows_and_unfollows"], { ...p, breakdown: "follow_type" }, warn);
-    await db.from("account_daily").upsert({
-      account_id: acc.account_id, location_id: acc.location_id, platform: "instagram", day,
+    const values: Record<string, number | null> = {
       views: num(base.views), accounts_engaged: num(base.accounts_engaged),
       total_interactions: num(base.total_interactions), profile_link_taps: num(base.profile_links_taps),
       reach: num(reach.reach), reach_followers: breakdown(reach.reach, "FOLLOWER"),
       reach_non_followers: breakdown(reach.reach, "NON_FOLLOWER"),
       follows: breakdown(follows.follows_and_unfollows, "FOLLOWER"),
       unfollows: breakdown(follows.follows_and_unfollows, "NON_FOLLOWER")
+    };
+    if (locked.has(day)) delete values.total_interactions;
+    // Wat Meta nu niet levert, laat het bestaande cijfer staan.
+    const given = Object.fromEntries(Object.entries(values).filter(([, v]) => v !== null));
+    const { error: dErr } = await db.from("account_daily").upsert({
+      account_id: acc.account_id, location_id: acc.location_id, platform: "instagram", day, ...given
     }, { onConflict: "account_id,day" });
+    if (dErr) throw dErr;
   }
   if (regular) await db.from("account_daily").upsert({
     account_id: acc.account_id, location_id: acc.location_id, platform: "instagram", day: today,

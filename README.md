@@ -2,14 +2,14 @@
 
 Dashboard met de organische Facebook- en Instagram-cijfers van Hans & Grietje,
 Het Grote Kabouterbos, Heksenblotevoetenpad en De Betovering. De cijfers komen
-elke nacht automatisch binnen via de Meta-koppeling; niemand hoeft meer te
+elke dag automatisch binnen via de Meta-koppeling; niemand hoeft meer te
 exporteren of over te typen.
 
 ## Hoe het werkt
 
 ```
 Meta (Facebook + Instagram)
-   │  elke nacht 02:30 UTC: Edge Function meta-sync
+   │  elke dag 09:30 UTC: Edge Function meta-sync
    ▼
 Supabase (database, inloggen, rechten per vestiging)
    │  alleen-lezen voor de ingelogde gebruiker
@@ -64,7 +64,7 @@ Hans & Grietje. Schema, functies en nachtelijke taak staan er al in.
    (standaard `v25.0`).
 5. **Koppelen.** Log in als beheerder → Beheer → *Koppel Meta-account* → inloggen
    bij Facebook en de vier pagina's (met hun Instagram-accounts) aanvinken.
-   Daarna *Nu ophalen*. Vanaf dan gaat het elke nacht vanzelf.
+   Daarna *Nu ophalen*. Vanaf dan gaat het elke dag vanzelf.
 
 ## Wat Meta levert (en wat niet)
 
@@ -79,6 +79,11 @@ Hans & Grietje. Schema, functies en nachtelijke taak staan er al in.
   vergeleken. Instagram-weergaven en -interacties zijn er vanaf september 2025.
 - **Facebook-interacties** staan op “–”: het dagcijfer van Meta telt ook klikken mee. De
   engagement rate is er alleen voor Instagram.
+- **Samenwerkingen** (`collab_posts`, functie `meta-samenwerkingen`): Instagram-posts van een
+  ander account waar wij medeauteur van zijn. Meta geeft daarvan geen bereik, en weergaven
+  alleen bij reels. Ze staan apart van de eigen posts en tellen nergens anders mee.
+- **Interacties van oude dagen** (`account_daily.total_interactions`) overschrijft `meta-sync`
+  niet: alleen de laatste 7 dagen en dagen zonder cijfer.
 - **Advertenties tellen niet als post**; varianten met dezelfde tekst staan op één regel.
 - Facebook per post: weergaven, kijkers (unieke weergaven), reacties,
   opmerkingen, deelacties, klikken, videokijktijd. **Geen saves.**

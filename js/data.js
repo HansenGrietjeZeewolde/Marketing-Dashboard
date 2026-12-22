@@ -265,6 +265,37 @@ function paidIndex(paid) {
   }
   return idx;
 }
+// ---------- Instagram-samenwerkingen ----------
+// Posts van een ander account waar wij medeauteur van zijn (collab_posts). Een samenwerking
+// tussen twee eigen accounts staat al bij de posts; die krijgt alleen een label (ownCollabLinks).
+export const ownCollabLinks = (collabs) => new Set((collabs || []).filter((c) => c.own && c.permalink).map((c) => c.permalink));
+export function collabPosts(collabs, { locations, months }) {
+  const out = new Map();
+  for (const c of collabs || []) {
+    if (c.own || !locations.includes(c.location_id) || !months.includes(monthOf(c))) continue;
+    const seen = out.get(c.external_id);
+    if (seen) { seen.locations.push(c.location_id); continue; }   // één post bij twee locaties telt één keer
+    const parts = [c.likes, c.comments, c.shares, c.saves];
+    out.set(c.external_id, { ...c, id: `collab-${c.external_id}`, platform: 'instagram', locations: [c.location_id], is_collab: true, reach: null,
+      interactions: parts.every((v) => v === null) ? null : parts.reduce((a, v) => a + (v || 0), 0) });
+  }
+  return [...out.values()];
+}
+// Gemiddelden naast elkaar. Weergaven alleen tussen reels: bij andere posts van een ander
+// account geeft Meta ze niet. Bereik geeft Meta voor posts van een ander account nooit.
+export function compareCollabs(collabs, own) {
+  const avg = (list, key) => {
+    const known = list.filter((p) => p[key] !== null && p[key] !== undefined);
+    return { n: known.length, value: known.length ? Math.round(known.reduce((a, p) => a + Number(p[key]), 0) / known.length) : null };
+  };
+  const reels = (list) => list.filter((p) => p.media_type === 'reel');
+  return {
+    interactions: { collab: avg(collabs, 'interactions'), own: avg(own, 'interactions') },
+    views: { collab: avg(reels(collabs), 'views'), own: avg(reels(own), 'views') },
+    reach: { collab: { n: 0, value: null }, own: avg(own, 'reach') }
+  };
+}
+
 // Een post telt als advertentie zodra hij (ook) gepromoot is of alleen als advertentie bestaat.
 export const inSource = (p, bron) => bron === 'alle' || (bron === 'organisch' ? !isAdPost(p) : isAdPost(p) || Boolean(p.is_ad));
 

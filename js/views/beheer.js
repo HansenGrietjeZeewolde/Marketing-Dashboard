@@ -87,7 +87,7 @@ export function renderBeheer({ data }) {
   // ---------- ophaalrondes ----------
   const runs = (data.syncRuns || []).slice(0, 4).map((r) => {
     const ads = /advertenties/.test(r.triggered_by || '');
-    const how = /^beheerder/.test(r.triggered_by || '') ? 'Handmatig' : 'Nacht';
+    const how = /^beheerder/.test(r.triggered_by || '') ? 'Handmatig' : 'Automatisch';
     const det = Array.isArray(r.details) ? r.details : [];
     const posts = det.reduce((a, d) => a + (Number(d.posts) || 0), 0);
     const busy = !r.finished_at || r.status === 'running';
@@ -147,7 +147,7 @@ export function renderBeheer({ data }) {
         <button type="button" class="btn-accent big" data-action="nu-ophalen"${u.busy ? ' disabled' : ''}>${u.busy ? 'Bezig…' : 'Nu ophalen'}</button></div>
       ${u.runMsg ? `<p role="status" class="small">${esc(u.runMsg)}</p>` : ''}
       ${runs}
-      <p class="small muted" style="margin-top:8px">Elke nacht om 03:30 de laatste 35 dagen; op zondag 90 dagen. Advertenties volgen om 03:45.</p>
+      <p class="small muted" style="margin-top:8px">Elke dag om 10:30 (zomertijd 11:30) de laatste 35 dagen; op zondag 90 dagen. Advertenties elke nacht om 03:45.</p>
     </div>
   </section>`;
 }
