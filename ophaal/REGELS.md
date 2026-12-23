@@ -15,9 +15,11 @@ Pas nooit een regel of grens aan om een controle te laten slagen.
 - **Facebook:** alles uit `/{pagina}/feed` waarvan `from` de pagina zelf is. Niet `/posts`: die slaat reels van vóór
   oktober 2025 over. Berichten van bezoekers tellen niet (`van_anderen`). Ontbreekt de afzender, dan telt het bericht
   niet mee en is de maand `onvolledig`.
-- **Instagram:** alles uit `/{account}/media`. Verhalen zitten daar niet in en tellen niet. Samenwerkingen op het
+- **Instagram:** alles uit `/{account}/media`. Verhalen zitten daar niet in en tellen niet als post. Samenwerkingen op het
   account van een ander ook niet.
 - Een post telt één keer, op het nummer van Meta.
+- **Facebook-verhalen** zijn geen posts. Ze komen uit `/{pagina}/stories` en staan apart in `ruw.fb_verhalen`, met
+  `reacties` en `gedeeld`. Instagram geeft oude verhalen niet.
 
 ## Tijd en periode
 - Tijdstippen bewaren we in UTC.
@@ -28,7 +30,7 @@ Pas nooit een regel of grens aan om een controle te laten slagen.
 
 ## Ronde
 - Een ronde is een vaste opname: een regel wordt nooit overschreven. Opnieuw meten = een nieuwe ronde.
-- Namen: `redden-2025` (reacties per dag), `proef-1`, `proef-2` (Hans & Grietje 2025), `rest-1` (fase 3).
+- Namen: `redden-2025` (reacties per dag), `verhalen-2025` (Facebook-verhalen), `proef-1`, `proef-2` (Hans & Grietje 2025), `rest-1` (fase 3).
 
 ## Velden
 

@@ -6,7 +6,7 @@ tools: Read, mcp__Supabase__execute_sql
 
 Lees eerst `ophaal/REGELS.md`. Supabase-project: `saitgqruilgryftbxhtk`.
 
-Je krijgt één locatie, een kanaal, wat (posts of reacties), een periode, een ronde en proef (true of false).
+Je krijgt één locatie, een kanaal, wat (posts, reacties of verhalen), een periode, een ronde en proef (true of false).
 Ontbreekt er iets, vraag het aan de dirigent. Haal niets op buiten die opdracht.
 
 Je mag precies deze drie dingen uitvoeren:

@@ -2,10 +2,11 @@
 // meta-ophaal-orkest — haalt posts en dagreacties op naar de ruwe laag (schema ruw)
 // ---------------------------------------------------------------------
 // POST /functions/v1/meta-ophaal-orkest  met header x-sync-secret (starten: select ruw.start(...))
-//   { "locatie": "hg", "kanaal": "facebook" | "instagram", "wat": "posts" | "reacties",
+//   { "locatie": "hg", "kanaal": "facebook" | "instagram", "wat": "posts" | "reacties" | "verhalen",
 //     "van": "2025-01-01", "tot": "2026-01-01", "ronde": "proef-1", "proef": false }
 //   van en tot zijn Nederlandse kalenderdagen, tot telt niet mee.
 //   wat = reacties: reacties per dag op de pagina, alleen Facebook; dagen zijn dan Meta-dagen.
+//   wat = verhalen: verhalen op de pagina met hun reacties, alleen Facebook.
 //   proef = true: alleen tellen, geen posts, cijfers of taken opslaan (wel een pauze bij de limiet).
 // Werkt per kalendermaand. Is de tijd op of vraagt Meta rust, dan blijft de maand open en gaat
 // dezelfde aanroep later verder. Wat al in de ronde staat, wordt nooit overschreven.
@@ -237,14 +238,60 @@ async function doReactions(run: Run, acc: any, piece: Piece, round: string, tria
   return { count, complete: missing.length === 0 };
 }
 
+// ---------- Verhalen (Facebook) ----------
+const STORY = { reacties: "pages_fb_story_thread_lightweight_reactions", gedeeld: "pages_fb_story_shares" };
+const sumOf = (v: any) => {   // getal, of een aantal per soort; leeg blijft leeg
+  const list = (v && typeof v === "object" ? Object.values(v) : [v]).map(int).filter((n) => n !== null) as number[];
+  return list.length ? list.reduce((a, b) => a + b, 0) : null;
+};
+
+async function doStories(run: Run, acc: any, piece: Piece, round: string, trial: boolean): Promise<Result> {
+  const from = Date.parse(piece.van_utc), to = Date.parse(piece.tot_utc);
+  const count = { verhalen: 0, nieuw: 0, zonder_datum: 0, zonder_nummer: 0 };
+  const found = new Map<string, number>();
+  let page = await graph(run, `${acc.external_id}/stories`, { fields: "post_id,creation_time", since: unix(from), until: unix(to), limit: "100" });
+  while (page) {
+    for (const s of page.data ?? []) {
+      const t = /^\d+$/.test(String(s.creation_time)) ? Number(s.creation_time) * 1000 : Date.parse(s.creation_time);
+      if (!Number.isFinite(t)) { count.zonder_datum++; continue; }
+      if (t < from || t >= to) continue;
+      if (s.post_id) found.set(String(s.post_id), t); else count.zonder_nummer++;
+    }
+    page = page.paging?.next ? await graph(run, page.paging.next) : null;
+  }
+  count.verhalen = found.size;
+  if (!trial && found.size) {
+    const known = new Set((await rpc("ruw_verhalen_bekend", { p_account: acc.account_id, p_ronde: round, p_ids: [...found.keys()] }) ?? []) as string[]);
+    const rows: any[] = [];
+    const save = async () => {
+      if (rows.length) count.nieuw += await rpc("ruw_verhalen_opslaan", { p_account: acc.account_id, p_ronde: round, p_bron: "stories", p_rijen: rows.splice(0) });
+    };
+    try {
+      for (const [id, t] of found) {
+        if (known.has(id)) continue;
+        const row: any = { meta_id: id, gepost_op: new Date(t).toISOString(), reacties: null, gedeeld: null, melding: null };
+        try {
+          const body = await graph(run, `${id}/insights`, { metric: Object.values(STORY).join(",") });
+          const value = (name: string) => sumOf(body.data?.find((m: any) => m.name === name)?.values?.[0]?.value);
+          row.reacties = value(STORY.reacties); row.gedeeld = value(STORY.gedeeld);
+        } catch (e) { if (!(e instanceof Refused)) throw e; row.melding = e.message; }
+        rows.push(row);
+        if (rows.length >= 10) await save();
+      }
+    } finally { await save(); }
+  }
+  return { count, complete: count.zonder_datum === 0 && count.zonder_nummer === 0 };
+}
+
 // ---------- Ingang ----------
+const WORK: Record<string, typeof doPosts> = { posts: doPosts, reacties: doReactions, verhalen: doStories };
 const isDate = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d\d-\d\d$/.test(s) && Number.isFinite(Date.parse(s)) && isoDay(Date.parse(s)) === s;
 
 function check(b: any) {
   if (!["hg", "kbb", "hbvp", "bb"].includes(b.locatie)) return "locatie moet hg, kbb, hbvp of bb zijn";
   if (!(b.kanaal in CHANNEL)) return "kanaal moet facebook of instagram zijn";
-  if (b.wat !== "posts" && b.wat !== "reacties") return "wat moet posts of reacties zijn";
-  if (b.wat === "reacties" && b.kanaal !== "facebook") return "reacties per dag bestaan alleen voor facebook";
+  if (!Object.hasOwn(WORK, b.wat ?? "")) return "wat moet posts, reacties of verhalen zijn";
+  if (b.wat !== "posts" && b.kanaal !== "facebook") return "reacties per dag en verhalen alleen voor facebook";
   if (!isDate(b.van) || !isDate(b.tot) || b.van >= b.tot || b.van < "2004-01-01") return "geef van en tot als JJJJ-MM-DD, met van voor tot";
   if (b.tot > isoDay(Date.now() + DAY)) return "tot ligt in de toekomst";
   if (typeof b.proef !== "boolean") return "geef proef: true of false";
@@ -271,7 +318,7 @@ Deno.serve(async (req) => {
     if (!acc) return json({ error: "Dit account is niet gekoppeld." }, 404);
 
     const run: Run = { token: acc.access_token, stopAt: Date.now() + BUDGET, calls: 0, pct: 0, full: false };
-    const work = b.wat === "posts" ? doPosts : doReactions;
+    const work = WORK[b.wat];
     const range = { p_van: b.van, p_tot: b.tot };
     const key = { p_account: acc.account_id, p_wat: b.wat, p_ronde: b.ronde, ...range };
     const trialPieces: Piece[] = b.proef ? await rpc("ruw_stukken", range) : [];

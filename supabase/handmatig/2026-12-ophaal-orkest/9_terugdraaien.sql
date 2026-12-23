@@ -5,6 +5,13 @@
 begin;
 create table backup.ruw_fb_reacties_dag as select * from ruw.fb_reacties_dag;
 revoke all on backup.ruw_fb_reacties_dag from public, anon, authenticated;
+do $$ begin
+  if to_regclass('ruw.fb_verhalen') is not null then
+    create table backup.ruw_fb_verhalen as select * from ruw.fb_verhalen;
+    revoke all on backup.ruw_fb_verhalen from public, anon, authenticated;
+  end if;
+end $$;
+drop function if exists public.ruw_verhalen_bekend(uuid, text, text[]), public.ruw_verhalen_opslaan(uuid, text, text, jsonb);
 drop function public.ruw_stukken(date, date), public.ruw_taken_maken(uuid, text, text, date, date),
   public.ruw_taak_pakken(uuid, text, text, date, date), public.ruw_taak_melden(bigint, text, jsonb, text, boolean),
   public.ruw_stand(uuid, text, text, date, date), public.ruw_bekend(uuid, text, text[]),
