@@ -1,4 +1,5 @@
 -- Uitgevoerd op 23 december 2026 voor bb 2018: alle lijsten geven dezelfde posts. Welke lijst van Meta geeft posts van voor 2025 compleet? Alleen tellen, niets opslaan.
+-- De telfunctie is daarna uit de repo gehaald; zie commit 20c3ee1 als hij ooit weer nodig is.
 -- Vooraf: functie tijdelijk-tel-posts plaatsen (verify_jwt uit; de functie controleert zelf het geheim).
 -- Buiten 10:00-13:30. Minstens 38 leesverzoeken per pagina per jaar. Pas locatie en jaar aan.
 select net.http_post(
