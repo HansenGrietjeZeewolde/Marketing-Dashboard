@@ -118,6 +118,9 @@ export function bindComponents(root, rerender) {
       if (el.dataset.sluit) { ui.periode.open = false; ui.periode.pending = false; }
       if (el.dataset.keuzeDicht) closeKeuze(el.dataset.keuzeDicht);
       if (el.dataset.reset) for (const k of el.dataset.reset.split(',')) if (ui.tabel[k]) ui.tabel[k].page = 0;
+      // data-naar: na het opnieuw tekenen naar dat onderdeel scrollen.
+      const naar = el.dataset.naar;
+      if (naar) window.addEventListener('hashchange', () => setTimeout(() => document.getElementById(naar)?.scrollIntoView({ block: 'start' })), { once: true });
       if (!setQuery(changes)) rerender();
       return;
     }

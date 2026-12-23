@@ -10,7 +10,7 @@
 //   posts van het laatste half jaar, gedeelde posts, reacties op en delen van verhalen, en de
 //   opmerkingen en opslagacties uit de advertenties.
 // Opgeslagen gewone posts ontbreken: het totaal is een benadering en lager dan bij Meta.
-// Schrijft alleen account_month_totals.interactions_calc. Mislukt er iets, dan blijft het
+// Schrijft alleen account_month_totals.interactions_calc en interactions_calc_until (migratie 20261223100000). Mislukt er iets, dan blijft het
 // vorige cijfer staan: nooit een half cijfer.
 // =====================================================================
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -82,7 +82,7 @@ async function calc(acc: any, month: string) {
   const { data: ads, error } = await db.rpc("fb_ad_comments_saves", { p_location: acc.location_id, p_from: isoDay(start), p_to: isoDay(end - DAY) });
   if (error) throw new Error(error.message);
   const ad = Number(ads) || 0;
-  return { totaal: reactions + comments + shares + story + ad, reactions, comments, shares, story, ad, verhalen: stories.length };
+  return { tot: isoDay(end - DAY), totaal: reactions + comments + shares + story + ad, reactions, comments, shares, story, ad, verhalen: stories.length };
 }
 
 Deno.serve(async (req) => {
@@ -114,7 +114,8 @@ Deno.serve(async (req) => {
         if (body.proef === true) continue;
         // updated_at hoort bij het bereik en blijft daarom ongemoeid.
         const { error: uErr } = await db.from("account_month_totals").upsert({
-          account_id: acc.account_id, location_id: acc.location_id, platform: "facebook", month: `${month}-01`, interactions_calc: c.totaal
+          account_id: acc.account_id, location_id: acc.location_id, platform: "facebook", month: `${month}-01`, interactions_calc: c.totaal,
+          interactions_calc_until: c.tot   // laatste dag die meetelt; nodig voor de verwachting van de lopende maand
         }, { onConflict: "account_id,month" });
         if (uErr) throw new Error(uErr.message);
       } catch (e) { row.error = (e as Error).message; }

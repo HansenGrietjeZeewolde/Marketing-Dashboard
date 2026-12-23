@@ -86,6 +86,13 @@ Hans & Grietje. Schema, functies en nachtelijke taak staan er al in.
   soms meer. Daarom geen vergelijking met andere perioden en geen engagement rate.
 - **Interacties per Facebook-post** (`fb_post_activity`): likes, reacties en gedeeld, ook op
   gedeelde berichten. Zonder opgeslagen, dus lager dan in Business Suite.
+- **Lopende maand**: weergaven tellen alleen volledige Meta-dagen (een dag is om 08:00 UTC de dag erna
+  voorbij) en worden vergeleken met dezelfde dagen van de andere periode. Verwachting = stand ÷
+  volledige dagen × dagen in de maand, vanaf 7 dagen; nooit voor bereik.
+- **Begindata** per cijfer en kanaal staan alleen in `js/begindata.js`.
+- **Advertenties** staan achter één schakelaar: `ADVERTENTIES_AAN` in `js/config.js`. Uit op deze
+  branch, aan op `feature/advertenties`. Het ophalen loopt in beide gevallen door.
+- **Hoe lang een post wordt bijgewerkt**: tot 35 dagen oud elke dag, tot 90 dagen elke zondag, daarna niet meer.
 - **Samenwerkingen** (`collab_posts`, functie `meta-samenwerkingen`): Instagram-posts van een
   ander account waar wij medeauteur van zijn. Meta geeft daarvan geen bereik, en weergaven
   alleen bij reels. Ze staan apart van de eigen posts en tellen nergens anders mee.

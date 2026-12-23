@@ -1,10 +1,11 @@
 // =====================================================================
 // Scherm: Mini-overzicht (ontwerp: ontwerp/portaalstijl/PDef-Mini.dc.html)
 // Alleen lezen, compact per locatie: kernzin · vier cijfers (laatste maand
-// tegenover de maand ervoor) · bereik per maand · best bekeken posts.
+// tegenover de maand ervoor) · bereik per maand · posts met het meeste bereik.
 // Adres: #/mini/bb?mp=3   (mp: 1 = laatste maand, 3, 6, jaar, alles)
 // =====================================================================
-import { loc, monthKpis, comparableKpis, comparableFollowers, followers, postsIn, isAdPost, dayLabel, TYPE_LABEL, PLATFORM_LABEL } from '../data.js';
+import { loc, monthKpis, comparableKpis, comparableFollowers, followers, postsIn, isAdPost, dayLabel, rankTitle, TYPE_LABEL, PLATFORM_LABEL } from '../data.js';
+import { beginTekst } from '../begindata.js';
 import { FIRST_MONTH, MON, monthRange, addMonths, currentMonth, shortMonth } from '../components/periode.js';
 import { LOCATIE_KLEUR } from '../components/keuze.js';
 import { esc, attr, nl } from '../components/opmaak.js';
@@ -51,10 +52,11 @@ export function renderMini({ data, location, query }) {
   };
   const only = folC.partial ? (folC.platforms.length === 1 ? `alleen ${PLATFORM_LABEL[folC.platforms[0]]}` : 'deels') : '';
   // Is het cijfer zelf onbekend, dan ook geen tekst over de maand ervoor.
-  const kd = (m) => (cur[m] === null ? '<span class="mini-d">nog niet volledig bekend</span>' : delta(cmp.c[m], cmp.p[m], false, cmp.partial[m] ? 'deels' : ''));
+  const kd = (m) => (cur[m] === null ? '<span class="mini-d">nog niet volledig bekend</span>' : delta(cmp.c[m], cmp.p[m], false, cmp.scope[m] ? 'deels' : ''));
   const kpi = (label, v, d) => `<div class="mini-kpi"><span class="kpi-label">${esc(label)}</span><span class="mini-v">${esc(nl(v))}</span>${d}</div>`;
+  const begin = (m) => { const t = beginTekst(m, 'samen', [last, addMonths(last, -1)]); return t ? `<span class="kpi-start">${esc(t)}</span>` : ''; };
   const kpis = [
-    kpi('Volgers', fc, delta(folC.c, folC.p, true, only)),
+    kpi('Volgers', fc, delta(folC.c, folC.p, true, only) + begin('followers')),
     kpi('Bereik', cur.reach, kd('reach')),
     kpi('Weergaven', cur.views, kd('views')),
     kpi('Interacties', cur.interactions, cur.approx && cur.interactions !== null ? '<span class="mini-d">niet te vergelijken</span>' : kd('interactions'))
@@ -96,7 +98,7 @@ export function renderMini({ data, location, query }) {
     const yearMonths = monthRange(`${last.slice(0, 4)}-01`, last).filter((m) => m >= FIRST_MONTH);
     const yearReach = yearMonths.map((m) => monthKpis(data.posts, data.accountMonthly, { ...sel, month: m }).reach);
     const best = yearReach.length > 2 && yearReach.every((v) => v !== null) && cur.reach >= Math.max(...yearReach) && cur.reach > 0;
-    const ratio = cmp.p.reach && !cmp.partial.reach ? cur.reach / prev.reach : null;
+    const ratio = cmp.p.reach && !cmp.scope.reach ? cur.reach / prev.reach : null;
     const vs = ratio === null ? '' : ratio >= 1.8 ? `, bijna ${nl(Math.round(ratio))}× zoveel als in ${MAAND[Number(addMonths(last, -1).slice(5)) - 1]}`
       : `, ${ratio >= 1 ? '+' : '−'}${nl(Math.abs(ratio - 1) * 100, 1)}% tegenover ${MAAND[Number(addMonths(last, -1).slice(5)) - 1]}`;
     headline = best ? `Het beste bereik van het jaar: ${nl(cur.reach)} in ${MAAND[Number(last.slice(5)) - 1]}${vs}.`
@@ -107,7 +109,7 @@ export function renderMini({ data, location, query }) {
       : `${nl(sumSel)} bereik opgeteld over ${perLabel.toLowerCase()}; ${MAAND[Number(top.m.slice(5)) - 1]} was de sterkste maand.`;
   }
 
-  // ---------- best bekeken posts ----------
+  // ---------- posts met het meeste bereik ----------
   const top = postsIn(data.posts, { location, platform: 'samen', months })
     .filter((p) => !isAdPost(p) && p.reach !== null && p.reach !== undefined).sort((a, b) => (b.reach || 0) - (a.reach || 0)).slice(0, 3);
   const capText = (p) => String(p.caption || '').replace(/\s+/g, ' ').trim() || '(geen tekst)';
@@ -138,8 +140,8 @@ export function renderMini({ data, location, query }) {
     <section aria-label="Periode" class="mini-per"><span class="muted" style="margin-right:6px">Periode</span>${perChips}</section>
     <p class="mini-head">${esc(headline)}</p>
     <section aria-label="Kerncijfers ${esc(longMonth(last))}" class="mini-kpis">${kpis}</section>
-    <section class="card"><h2 style="font-size:17px">Bereik per maand</h2>${chart}</section>
-    <section class="card" style="gap:4px"><h2 style="font-size:17px;margin-bottom:8px">Best bekeken posts</h2>${topHtml}</section>
-    <p class="small muted">Cijfers van ${esc(longMonth(last))} tegenover ${esc(longMonth(addMonths(last, -1)))}. Volgers: Facebook en Instagram samen. Bereik: uniek per maand en account, daarna opgeteld, dus dezelfde persoon kan vaker meetellen. Interacties: Facebook is zelf berekend, dus lager dan in Business Suite. “–” betekent dat een cijfer (nog) niet voor alle accounts bekend is. Vragen over de cijfers? Neem contact op met marketing.</p>
+    <section class="card"><h2 style="font-size:17px">Bereik per maand</h2>${chart}${beginTekst('reach', 'samen', shown) ? `<p class="start-note">${esc(beginTekst('reach', 'samen', shown))}</p>` : ''}</section>
+    <section class="card" style="gap:4px"><h2 style="font-size:17px;margin-bottom:8px">${esc(rankTitle('reach', top.length))}</h2>${topHtml}${top.length ? '<p class="small muted">Samenwerkingen van andere accounts staan niet in deze lijst.</p>' : ''}</section>
+    <p class="small muted">Cijfers van ${esc(longMonth(last))} tegenover ${esc(longMonth(addMonths(last, -1)))}. Volgers: Facebook en Instagram samen. Bereik: uniek per maand en account, daarna opgeteld, dus dezelfde persoon kan vaker meetellen. Interacties: Facebook is zelf berekend, dus lager dan in Business Suite. “–” betekent dat een cijfer (nog) niet voor alle accounts bekend is. Betaalde weergaven tellen mee. Vragen over de cijfers? Neem contact op met marketing.</p>
   </div>`;
 }

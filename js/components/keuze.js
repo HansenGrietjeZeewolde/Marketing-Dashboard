@@ -24,10 +24,11 @@ export function LocatieChips({ locations, current, key = '@plaats', allLabel = '
     ${locations.length > 1 ? btn('alle', allLabel) : ''}${locations.map((l) => btn(l.id, l.short)).join('')}</div>`;
 }
 
-// options: [[waarde, label], …]
+// options: [[waarde, label, uit], …]; uit = tekst ("binnenkort"): uitgegrijsd en niet te kiezen.
 export function Segment({ label, key, options, current, reset = '' }) {
-  return `<div class="segment" role="group" aria-label="${esc(label)}">${options.map(([v, l]) =>
-    `<button type="button" aria-pressed="${current === v}" data-set="${attr({ [key]: v })}"${reset ? ` data-reset="${esc(reset)}"` : ''}>${esc(l)}</button>`).join('')}</div>`;
+  return `<div class="segment" role="group" aria-label="${esc(label)}">${options.map(([v, l, uit]) => uit
+    ? `<button type="button" disabled>${esc(l)} <span class="soon">${esc(uit)}</span></button>`
+    : `<button type="button" aria-pressed="${current === v}" data-set="${attr({ [key]: v })}"${reset ? ` data-reset="${esc(reset)}"` : ''}>${esc(l)}</button>`).join('')}</div>`;
 }
 
 // Meerdere locaties tegelijk (Posts). selected: lijst ids; leeg of alles = "Alle locaties".

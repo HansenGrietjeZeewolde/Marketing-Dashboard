@@ -5,6 +5,7 @@
 // campagnes (+ Excel). Zonder gekoppeld advertentieaccount: lege staat met uitleg.
 // Adres: #/advertenties/alle?periode=doorlopend&acc=hg&camp=<campagne-id>
 // =====================================================================
+import { ADVERTENTIES_AAN } from '../config.js';
 import { loc, revenueAccounts, periodKpis } from '../data.js';
 import { parsePeriode, PeriodePicker, MON, FIRST_MONTH, monthRange, currentMonth, shortMonth } from '../components/periode.js';
 import { LOCATIE_KLEUR, ZoekKeuze, zoekNorm } from '../components/keuze.js';
@@ -47,7 +48,24 @@ function emptyState(text) {
   </section>`;
 }
 
+// Uitgezet (config.js): wazige vlakken zonder cijfers, met een melding eroverheen.
+function binnenkort() {
+  const tile = '<div class="kpi-card"><i style="width:55%;height:12px"></i><i class="r" style="width:75%;height:26px"></i><i style="width:85%;height:10px"></i></div>';
+  const row = (w) => `<i style="width:${w}%;height:18px;margin-bottom:14px"></i>`;
+  return `
+  <div class="page-head"><h1>Advertenties</h1><p class="sub">Meta-advertenties op Facebook en Instagram</p></div>
+  <div class="soon-page">
+    <div class="soon-blur" aria-hidden="true">
+      <div class="kpi-grid ads">${tile.repeat(6)}</div>
+      <div class="grid2"><div class="card">${[90, 60, 75, 45].map(row).join('')}</div><div class="card">${[70, 85, 55, 80].map(row).join('')}</div></div>
+      <div class="card">${[100, 96, 98, 92, 97].map(row).join('')}</div>
+    </div>
+    <div class="soon-msg" role="status"><h2>Binnenkort: we testen dit nog</h2></div>
+  </div>`;
+}
+
 export function renderAdvertenties({ data, query, profile }) {
+  if (!ADVERTENTIES_AAN) return binnenkort();
   const accounts = (data.adAccounts || []).filter((a) => a.connected && a.has_campaigns !== false);
   const beheer = ['beheer', 'admin'].includes(profile?.role);
   if (!accounts.length) {
