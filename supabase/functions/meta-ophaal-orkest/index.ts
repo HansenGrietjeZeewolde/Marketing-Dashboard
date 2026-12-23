@@ -97,7 +97,8 @@ async function graph(run: Run, address: string, params: Params = {}) {
 const CHANNEL: Record<string, { edge: string; limit: string; fields: string; metrics: string[] }> = {
   facebook: {
     edge: "feed", limit: "25",
-    fields: "id,created_time,from{id},message,permalink_url,status_type,attachments{media_type,type},shares,comments.summary(true).limit(0),reactions.summary(true).limit(0)",
+    // filter(stream): antwoorden op opmerkingen tellen mee, net als in Business Suite.
+    fields: "id,created_time,from{id},message,permalink_url,status_type,attachments{media_type,type},shares,comments.filter(stream).summary(true).limit(0),reactions.summary(true).limit(0)",
     metrics: ["post_total_media_view_unique", "post_media_view"]
   },
   instagram: {

@@ -37,7 +37,7 @@ Pas nooit een regel of grens aan om een controle te laten slagen.
 | Veld | Facebook | Instagram |
 |---|---|---|
 | likes | alle soorten reacties samen | `like_count` |
-| opmerkingen | `comments.summary` | `comments_count` |
+| opmerkingen | `comments.filter(stream).summary`, dus met antwoorden | `comments_count` |
 | gedeeld | `shares.count` | `shares` |
 | opgeslagen | leeg, geeft Meta niet | `saved` |
 | bereik | `post_total_media_view_unique` (kijkers) | `reach` |
