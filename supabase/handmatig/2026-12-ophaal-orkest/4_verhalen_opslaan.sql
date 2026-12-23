@@ -1,4 +1,4 @@
--- NOG NIET UITGEVOERD. Facebook-verhalen van Hans & Grietje, januari t/m augustus 2025, met reacties.
+-- Uitgevoerd op 23 december 2026 (door de controlechat); controle goed: geteld = opgeslagen. Facebook-verhalen van Hans & Grietje, januari t/m augustus 2025, met reacties.
 -- Vooraf: migratie 20261223180000 en versie 2 van meta-ophaal-orkest. Buiten 10:00-13:30.
 
 -- Stap 1. Proef: alleen de verhalen tellen, 8 verzoeken (ongeveer 4% van de uurlimiet).
