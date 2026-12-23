@@ -1,4 +1,4 @@
--- NOG NIET UITGEVOERD. Ruwe laag voor het ophaalorkest (functie meta-ophaal-orkest).
+-- Uitgevoerd op 23 december 2026, samen met de functie (versie 1). Ruwe laag voor het ophaalorkest (functie meta-ophaal-orkest).
 -- Alleen nieuwe onderdelen: bestaande tabellen, functies en geplande taken blijven ongewijzigd.
 -- Het schema ruw staat niet in de API en niemand behalve de eigenaar mag erin. De Edge Function
 -- komt er alleen via de functies public.ruw_* onderaan, die alleen de service role mag aanroepen.
