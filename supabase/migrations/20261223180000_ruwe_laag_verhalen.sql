@@ -1,4 +1,4 @@
--- NOG NIET UITGEVOERD. Facebook-verhalen in de ruwe laag, naast de reacties per dag.
+-- Uitgevoerd op 23 december 2026, samen met versie 2 van de functie. Facebook-verhalen in de ruwe laag, naast de reacties per dag.
 -- Hoort bij versie 2 van de functie meta-ophaal-orkest. Eerst deze migratie, dan de functie.
 -- Alleen nieuwe onderdelen, plus een extra toegestane waarde in ruw.taken.
 -- Terugdraaien: supabase/handmatig/2026-12-ophaal-orkest/4_verhalen_opslaan.sql, onderaan.
