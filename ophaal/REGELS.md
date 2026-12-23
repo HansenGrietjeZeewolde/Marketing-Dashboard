@@ -18,9 +18,9 @@ Pas nooit een regel of grens aan om een controle te laten slagen.
 - **Instagram:** alles uit `/{account}/media`. Verhalen zitten daar niet in en tellen niet als post. Samenwerkingen op het
   account van een ander ook niet.
 - Een post telt één keer, op het nummer van Meta.
-- **Oude jaren op Facebook:** gedeelde evenementen en gedeelde berichten van anderen kunnen ontbreken, ook als ze in
-  Business Suite openbaar staan. Meta geeft ze dan via geen enkele lijst; dat is geen fout in het script. Een ontbrekende
-  post is pas verklaard als in Business Suite is nagekeken dat het zo'n gedeeld bericht is.
+- **Oude jaren op Facebook:** gedeelde evenementen, gedeelde berichten van anderen en lege statusupdates kunnen
+  ontbreken, ook als ze in Business Suite staan. Meta geeft ze dan via geen enkele lijst; dat is geen fout in het
+  script. Een ontbrekende post is pas verklaard als in Business Suite is nagekeken dat het zo'n bericht is.
 - **Facebook-verhalen** zijn geen posts. Ze komen uit `/{pagina}/stories` en staan apart in `ruw.fb_verhalen`, met
   `reacties` en `gedeeld`. Instagram geeft oude verhalen niet.
 
