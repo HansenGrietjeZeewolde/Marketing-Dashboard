@@ -84,6 +84,7 @@ Hans & Grietje. Schema, functies en nachtelijke taak staan er al in.
   `meta-facebook-interacties`, vanaf september 2025) berekenen we zelf, want Meta levert ze niet.
   Het is een benadering: getoetst aan Business Suite 3 tot 5% te laag in totaal, per locatie
   soms meer. Daarom geen vergelijking met andere perioden en geen engagement rate.
+  Elke dag 11:15 UTC voor de vorige en lopende maand; `interactions_calc_until` zegt t/m welke dag.
 - **Interacties per Facebook-post** (`fb_post_activity`): likes, reacties en gedeeld, ook op
   gedeelde berichten. Zonder opgeslagen, dus lager dan in Business Suite.
 - **Lopende maand**: weergaven tellen alleen volledige Meta-dagen (een dag is om 08:00 UTC de dag erna
