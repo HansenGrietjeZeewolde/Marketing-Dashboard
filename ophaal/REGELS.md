@@ -47,6 +47,7 @@ Pas nooit een regel of grens aan om een controle te laten slagen.
 - Onbekend is leeg, nooit 0. Verzin of schat niets.
 - Facebook laat `gedeeld` weg als een post niet gedeeld is of als het onbekend is. Dat blijft dus leeg.
 - Een dag met een leeg antwoord (`{}`) heeft `soorten = {}` en een leeg `totaal`. Een dag zonder regel is niet geleverd.
+- Een dag zonder getal is geen 0 interacties. Dit cijfer telt waarschijnlijk alleen reacties op posts, niet op verhalen.
 - Geeft Meta zelf 0, dan bewaren we 0. `melding` zegt waarom een cijfer ontbreekt, als Meta een foutcode gaf.
 
 ## Controleren
