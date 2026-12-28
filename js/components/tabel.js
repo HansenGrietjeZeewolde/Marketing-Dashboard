@@ -1,5 +1,5 @@
 // Tabel: sorteren op kolom (klik op de kop) en bladeren per 12.
-// columns: [{ key, label, num?, align?, render?(row) → html, sortValue?(row) }]
+// columns: [{ key, label, num?, links? (getal of datum, toch links uitgelijnd), render?(row) → html, sortValue?(row) }]
 // Waarden zonder render worden geëscaped; render moet zelf escapen.
 import { esc } from './opmaak.js';
 import { ui } from './staat.js';
@@ -29,10 +29,10 @@ export function Tabel({ id, columns, rows, pageSize = 12, defaultSort = null, em
     const ariaSort = active ? (st.dir === 'asc' ? 'ascending' : 'descending') : 'none';
     const arrow = active ? (st.dir === 'asc' ? '↑' : '↓') : '';
     if (c.sort === false) return `<th class="${c.num ? 'r' : ''}"><span class="th-plain">${esc(c.label)}</span></th>`;
-    return `<th class="${c.num ? 'r' : ''}" aria-sort="${ariaSort}"><button type="button" class="th-sort" data-tabel="${esc(id)}" data-sort="${esc(c.key)}" data-num="${c.num ? 1 : 0}">${esc(c.label)}<span class="arrow" aria-hidden="true">${arrow}</span></button></th>`;
+    return `<th class="${c.num && !c.links ? 'r' : ''}" aria-sort="${ariaSort}"><button type="button" class="th-sort" data-tabel="${esc(id)}" data-sort="${esc(c.key)}" data-num="${c.num ? 1 : 0}">${esc(c.label)}<span class="arrow" aria-hidden="true">${arrow}</span></button></th>`;
   }).join('');
   const body = shown.length ? shown.map((r) => `<tr>${columns.map((c) =>
-    `<td class="${c.num ? 'r' : ''}${c.cls ? ' ' + c.cls : ''}">${c.render ? c.render(r) : esc(r[c.key])}</td>`).join('')}</tr>`).join('')
+    `<td class="${c.num && !c.links ? 'r' : ''}${c.cls ? ' ' + c.cls : ''}">${c.render ? c.render(r) : esc(r[c.key])}</td>`).join('')}</tr>`).join('')
     : `<tr><td colspan="${columns.length}" class="muted">${esc(empty)}</td></tr>`;
   const from = sorted.length ? st.page * pageSize + 1 : 0;
   const to = Math.min(sorted.length, (st.page + 1) * pageSize);

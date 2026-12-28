@@ -64,8 +64,9 @@ export function followers(accountMonthly, { location = 'alle', month, platform =
   };
 }
 
-// Facebook-posts: de ruimere telling van likes, reacties en gedeeld (fb_post_activity). Bestaat
-// die niet, dan blijft het cijfer van de post zelf staan. Nooit lager dan wat al bekend was.
+// Facebook-posts: interacties uit de ruimere telling (fb_post_activity), die ook reacties op gedeelde
+// berichten meeneemt en zo het dichtst bij Business Suite ligt. Nooit lager dan wat al bekend was.
+// Likes, opmerkingen en gedeeld blijven de tellers van de post zelf: die zijn per maand gelijk aan Meta.
 export function mergeFbActivity(posts, activity) {
   if (!activity?.length) return posts;
   const by = new Map(activity.map((a) => [a.post_id, a]));
@@ -73,8 +74,7 @@ export function mergeFbActivity(posts, activity) {
     const a = p.platform === 'facebook' ? by.get(p.id) : null;
     if (!a) return p;
     const top = (k) => Math.max(Number(p[k]) || 0, Number(a[k]) || 0);
-    const likes = top('likes'), comments = top('comments'), shares = top('shares');
-    return { ...p, likes, comments, shares, interactions: Math.max(Number(p.interactions) || 0, likes + comments + shares) };
+    return { ...p, interactions: Math.max(Number(p.interactions) || 0, top('likes') + top('comments') + top('shares')) };
   });
 }
 
@@ -387,7 +387,7 @@ export function autoInsights({ posts, locations = [], total = null, cmp = null, 
   }
   if (posts.length) {
     const best = [...posts].sort(byReach)[0];
-    if (best.reach) out.push(`De beste post was een ${(TYPE_LABEL[best.media_type] || '').toLowerCase()} van ${dayLabel(best)} met ${n0(best.reach)} bereik.`);
+    if (best.reach) out.push(`De beste post was een ${(TYPE_LABEL[best.media_type] || '').toLowerCase()} van ${dayLabel(best)} ${best.published_local.slice(0, 4)} met ${n0(best.reach)} bereik.`);
     const [a, b] = byType(posts).filter((x) => x.count >= 2);
     if (b) out.push(`${a.plural} haalden gemiddeld meer bereik dan ${b.plural.toLowerCase()}: ${n0(a.avgReach)} tegen ${n0(b.avgReach)} per post.`);
   }
@@ -428,21 +428,6 @@ export function collabPosts(collabs, { locations, months }) {
   }
   return [...out.values()];
 }
-// Gemiddelden naast elkaar. Weergaven alleen tussen reels: bij andere posts van een ander
-// account geeft Meta ze niet. Bereik geeft Meta voor posts van een ander account nooit.
-export function compareCollabs(collabs, own) {
-  const avg = (list, key) => {
-    const known = list.filter((p) => p[key] !== null && p[key] !== undefined);
-    return { n: known.length, value: known.length ? Math.round(known.reduce((a, p) => a + Number(p[key]), 0) / known.length) : null };
-  };
-  const reels = (list) => list.filter((p) => p.media_type === 'reel');
-  return {
-    interactions: { collab: avg(collabs, 'interactions'), own: avg(own, 'interactions') },
-    views: { collab: avg(reels(collabs), 'views'), own: avg(reels(own), 'views') },
-    reach: { collab: { n: 0, value: null }, own: avg(own, 'reach') }
-  };
-}
-
 // Een post telt als advertentie zodra hij (ook) gepromoot is of alleen als advertentie bestaat.
 export const inSource = (p, bron) => bron === 'alle' || (bron === 'organisch' ? !isAdPost(p) : isAdPost(p) || Boolean(p.is_ad));
 
@@ -484,10 +469,6 @@ export function postsIn(posts, { location = 'alle', platform = 'samen', months, 
     (platform === 'samen' || p.platform === platform) && inSource(p, bron));
 }
 
-// Bereik per maand (zelfde cijfer als de kerncijfers van één maand); null = onbekend.
-export const monthlyReach = (posts, accountMonthly, { location, platform, months }) =>
-  months.map((month) => monthKpis(posts, accountMonthly, { location, month, platform }).reach);
-
 // Volgers in twee maanden vergelijken: alleen accounts (locatie + platform) die in
 // beide maanden een stand hebben. Anders lijkt een account dat later bekend werd
 // (bijv. Instagram vanaf november 2026) een grote groei.
@@ -503,10 +484,6 @@ export function comparableFollowers(accountMonthly, { location = 'alle', platfor
     c: both.length ? tot(a) : null, p: both.length ? tot(b) : null,
     platforms: PLATFORMS.filter((pl) => both.some((k) => k.endsWith(`|${pl}`))) };
 }
-
-// Volgers aan het eind van elke maand (null als er geen stand is).
-export const followerSeries = (accountMonthly, { location, platform, months }) =>
-  months.map((month) => followers(accountMonthly, { location, month, platform }).total);
 
 // Beste momenten: gemiddeld bereik per post per weekdag (ma–zo) × dagdeel.
 export const WEEKDAYS = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'];

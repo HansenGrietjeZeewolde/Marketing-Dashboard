@@ -6,6 +6,8 @@ export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 export const VIEWS = [
   { id: 'data', label: 'Data-overzicht' },
   { id: 'posts', label: 'Posts' },
+  { id: 'tijdlijn', label: 'Tijdlijn' },
+  { id: 'regelboek', label: 'Regelboek' },
   { id: 'advertenties', label: 'Advertenties' },
   { id: 'beheer', label: 'Beheer', beheer: true },
   { id: 'mini', label: 'Mini-overzicht' }
@@ -15,7 +17,7 @@ export const isBeheer = (profile) => ['beheer', 'admin'].includes(profile?.role)
 export function header({ view, location, profile, updated, query }) {
   // Tabs houden de gekozen periode, het platform en de bron vast.
   const keep = new URLSearchParams();
-  for (const k of ['van', 'tot', 'vgl', 'p', 'bron']) if (query?.get(k)) keep.set(k, query.get(k));
+  for (const k of ['j', 'm', 'v', 'lijn', 'van', 'tot', 'vgl', 'p', 'bron']) if (query?.get(k)) keep.set(k, query.get(k));
   const tab = (v) => `<a href="#/${v.id}/${location}?${keep}" ${view === v.id ? 'aria-current="page"' : ''}>${v.label}</a>`;
   return `<header class="top"><div class="top-in">
     <a class="brand" href="#/data/alle?${keep}" aria-label="Naar het data-overzicht">
