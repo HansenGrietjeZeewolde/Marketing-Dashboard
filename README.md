@@ -2,14 +2,14 @@
 
 Dashboard met de organische Facebook- en Instagram-cijfers van Hans & Grietje,
 Het Grote Kabouterbos, Heksenblotevoetenpad en De Betovering. De cijfers komen
-elke nacht automatisch binnen via de Meta-koppeling; niemand hoeft meer te
+elke dag automatisch binnen via de Meta-koppeling; niemand hoeft meer te
 exporteren of over te typen.
 
 ## Hoe het werkt
 
 ```
 Meta (Facebook + Instagram)
-   │  elke nacht 02:30 UTC: Edge Function meta-sync
+   │  elke dag 09:30 UTC: Edge Function meta-sync
    ▼
 Supabase (database, inloggen, rechten per vestiging)
    │  alleen-lezen voor de ingelogde gebruiker
@@ -64,7 +64,7 @@ Hans & Grietje. Schema, functies en nachtelijke taak staan er al in.
    (standaard `v25.0`).
 5. **Koppelen.** Log in als beheerder → Beheer → *Koppel Meta-account* → inloggen
    bij Facebook en de vier pagina's (met hun Instagram-accounts) aanvinken.
-   Daarna *Nu ophalen*. Vanaf dan gaat het elke nacht vanzelf.
+   Daarna *Nu ophalen*. Vanaf dan gaat het elke dag vanzelf.
 
 ## Wat Meta levert (en wat niet)
 
@@ -72,6 +72,34 @@ Hans & Grietje. Schema, functies en nachtelijke taak staan er al in.
   nieuwe volgers, profielbezoeken, kijktijd van reels. Per account: volgers,
   nieuwe/vertrokken volgers, bereik bij volgers en niet-volgers, doelgroep
   (vanaf 100 volgers).
+- **Bereik per maand** (`account_month_totals.reach`, functie `meta-maandbereik`): uniek over de
+  hele kalendermaand, zoals in Business Suite. Dagbereik optellen telt mensen dubbel en heet in
+  het dashboard daarom nergens bereik. Instagram vanaf januari 2025, Facebook vanaf mei 2025.
+- **Ontbreekt een cijfer** voor (een deel van) een maand, dan staat er “–” en wordt er niet
+  vergeleken. Instagram-weergaven en -interacties zijn er vanaf september 2025.
+- **Instagram-interacties per maand** (`account_month_totals.interactions`): Meta telt sinds
+  december 2026 anders, ook voor oude maanden, en komt lager uit dan Business Suite. Het
+  dashboard gebruikt alleen deze telling; de oude dagcijfers blijven bewaard in `account_daily`.
+- **Facebook-interacties** (`account_month_totals.interactions_calc`, functie
+  `meta-facebook-interacties`, vanaf september 2025) berekenen we zelf, want Meta levert ze niet.
+  Het is een benadering: getoetst aan Business Suite 3 tot 5% te laag in totaal, per locatie
+  soms meer. Daarom geen vergelijking met andere perioden en geen engagement rate.
+  Elke dag 11:15 UTC voor de vorige en lopende maand; `interactions_calc_until` zegt t/m welke dag.
+- **Interacties per Facebook-post** (`fb_post_activity`): likes, reacties en gedeeld, ook op
+  gedeelde berichten. Zonder opgeslagen, dus lager dan in Business Suite.
+- **Lopende maand**: weergaven tellen alleen volledige Meta-dagen (een dag is om 08:00 UTC de dag erna
+  voorbij) en worden vergeleken met dezelfde dagen van de andere periode. Verwachting = stand ÷
+  volledige dagen × dagen in de maand, vanaf 7 dagen; nooit voor bereik.
+- **Begindata** per cijfer en kanaal staan alleen in `js/begindata.js`.
+- **Advertenties** staan achter één schakelaar: `ADVERTENTIES_AAN` in `js/config.js`. Uit op deze
+  branch, aan op `feature/advertenties`. Het ophalen loopt in beide gevallen door.
+- **Hoe lang een post wordt bijgewerkt**: tot 35 dagen oud elke dag, tot 90 dagen elke zondag, daarna niet meer.
+- **Samenwerkingen** (`collab_posts`, functie `meta-samenwerkingen`): Instagram-posts van een
+  ander account waar wij medeauteur van zijn. Meta geeft daarvan geen bereik, en weergaven
+  alleen bij reels. Ze staan apart van de eigen posts en tellen nergens anders mee.
+- **Interacties van oude dagen** (`account_daily.total_interactions`) overschrijft `meta-sync`
+  niet: alleen de laatste 7 dagen en dagen zonder cijfer.
+- **Advertenties tellen niet als post**; varianten met dezelfde tekst staan op één regel.
 - Facebook per post: weergaven, kijkers (unieke weergaven), reacties,
   opmerkingen, deelacties, klikken, videokijktijd. **Geen saves.**
 - Cijfers lopen tot 48 uur achter; Meta bewaart maximaal 2 jaar. Daarom slaat

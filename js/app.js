@@ -5,6 +5,9 @@
 // =====================================================================
 import { auth, db, invoke } from './api.js';
 import { header, VIEWS, isBeheer, esc } from './ui.js';
+import { mergeMonthTotals, mergeFbActivity, dayIndex, applyRunningMonth } from './data.js';
+import { ADVERTENTIES_AAN } from './config.js';
+import { currentMonth } from './components/periode.js';
 import { renderLogin } from './views/login.js';
 import { renderData } from './views/data.js';
 import { renderPosts } from './views/posts.js';
@@ -20,9 +23,9 @@ let data = null;
 // ---------------- gegevens ----------------
 async function loadData() {
   const isAdmin = isBeheer(profile);
-  const [posts, accountMonthly, summaries, members, accounts, adAccounts, adCampaigns, adDaily, adAds, adPaid] = await Promise.all([
+  const [posts, accountMonthly, summaries, members, accounts, adAccounts, adCampaigns, adDaily, adAds, adPaid, monthTotals, collabs, fbActivity, daily] = await Promise.all([
     db.select('post_stats', {
-      select: 'id,location_id,platform,published_local,media_type,caption,permalink,thumbnail_url,views,reach,likes,comments,shares,saves,follows,interactions,watch_time_avg_sec,views_d7,reach_d7,interactions_d7,is_ad,views_paid,interactions_paid',
+      select: 'id,location_id,platform,published_local,media_type,caption,permalink,thumbnail_url,views,reach,likes,comments,shares,saves,follows,interactions,watch_time_avg_sec,views_d7,reach_d7,interactions_d7,source,is_ad,views_paid,interactions_paid',
       order: 'published_local.desc,id.desc', limit: '20000'
     }),
     db.select('account_monthly', { select: '*' }),
@@ -30,13 +33,21 @@ async function loadData() {
     db.select('location_members', { select: 'user_id,location_id' }),
     db.select('social_accounts', { select: 'id,location_id,platform,handle,connected,last_synced_at' }),
     db.select('ad_accounts', { select: 'id,name,currency,location_id,has_pixel,has_campaigns,connected,last_synced_at,synced_until' }),
-    db.select('ad_campaigns', { select: 'id,account_id,name,objective,status,location_id,location_source,started_at,ended_at' }),
-    db.select('ad_campaign_daily', { select: 'campaign_id,account_id,day,spend,impressions,link_clicks,conversions,conversion_value,purchases', limit: '100000' }),
-    db.select('ad_ads', { select: 'id,campaign_id,name', limit: '20000' }),
-    db.select('ad_paid_monthly', { select: 'location_id,platform,month,views,interactions' }).catch(() => null)
+    ADVERTENTIES_AAN ? db.select('ad_campaigns', { select: 'id,account_id,name,objective,status,location_id,location_source,started_at,ended_at' }) : [],
+    ADVERTENTIES_AAN ? db.select('ad_campaign_daily', { select: 'campaign_id,account_id,day,spend,impressions,link_clicks,conversions,conversion_value,purchases', limit: '100000' }) : [],
+    ADVERTENTIES_AAN ? db.select('ad_ads', { select: 'id,campaign_id,name', limit: '20000' }) : [],
+    ADVERTENTIES_AAN ? db.select('ad_paid_monthly', { select: 'location_id,platform,month,views,interactions' }).catch(() => null) : null,
+    // Bestaat de tabel nog niet, dan staat er bij bereik "–".
+    db.select('account_month_totals', { select: '*' }).catch(() => null),
+    db.select('collab_posts', { select: 'location_id,external_id,username,own,published_local,media_type,caption,permalink,thumbnail_url,likes,comments,shares,saves,views', order: 'published_local.desc,external_id.desc' }).catch(() => null),
+    db.select('fb_post_activity', { select: 'post_id,likes,comments,shares', order: 'post_id', limit: '20000' }).catch(() => null),
+    // Weergaven per dag: voor de lopende maand en dezelfde dagen van een eerdere maand.
+    db.select('account_daily', { select: 'location_id,platform,day,views', views: 'not.is.null', order: 'day,account_id' })
   ]);
   const allowed = isAdmin ? ['hg', 'kbb', 'hbvp', 'bb'] : members.filter((m) => m.user_id === profile.id).map((m) => m.location_id);
-  data = { posts, accountMonthly, summaries, members, accounts, adAccounts, adCampaigns, adDaily, adAds, adPaid, allowed,
+  const days = dayIndex(daily);
+  data = { posts: mergeFbActivity(posts, fbActivity), days,
+    accountMonthly: applyRunningMonth(mergeMonthTotals(accountMonthly, monthTotals), days, accounts, currentMonth()), monthTotals, summaries, members, accounts, adAccounts, adCampaigns, adDaily, adAds, adPaid, collabs, allowed,
     team: [], syncRuns: [], metaConnection: null };
   if (isAdmin) await loadBeheer();
 }
@@ -44,7 +55,7 @@ async function loadData() {
 async function loadBeheer() {
   const [team, syncRuns, conn] = await Promise.all([
     db.rpc('team_overview'),
-    db.select('sync_runs', { select: 'id,started_at,finished_at,status,triggered_by,details', order: 'started_at.desc', limit: '8' }),
+    db.select('sync_runs', { select: 'id,started_at,finished_at,status,triggered_by,details', order: 'started_at.desc', limit: '20' }),
     db.select('meta_connection', { select: 'meta_user_name,connected_by,connected_at,expires_at,ad_accounts' })
   ]);
   Object.assign(data, { team: team || [], syncRuns, metaConnection: conn[0] || null });
