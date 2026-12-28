@@ -147,10 +147,10 @@ async function syncFacebook(acc: any, since: Date, until: Date, today: string, w
   }
   if (regular) await db.from("account_daily").upsert(days[today], { onConflict: "account_id,day" });
 
-  // Posts
+  // Posts. comments.filter(stream): antwoorden op opmerkingen tellen mee, net als in Business Suite.
   let n = 0;
   for await (const p of paged(`${acc.external_id}/posts`, t, {
-    fields: "id,created_time,message,permalink_url,full_picture,attachments{media_type,type},shares,comments.summary(true).limit(0),reactions.summary(true).limit(0)",
+    fields: "id,created_time,message,permalink_url,full_picture,attachments{media_type,type},shares,comments.filter(stream).summary(true).limit(0),reactions.summary(true).limit(0)",
     since: unix(since), until: unix(until), limit: 50
   }, () => false)) {
     const att = p.attachments?.data?.[0];
