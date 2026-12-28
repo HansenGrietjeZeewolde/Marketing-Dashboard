@@ -111,7 +111,7 @@ export function renderPosts({ data, location, query, now = currentMonth() }) {
   const make = () => ({
     filename: `posts ${label.replace(/,/g, '')}.xlsx`,
     melding: `Gedownload: ${nl(rows.length)} posts (Excel).`,
-    sheets: [{ name: 'Posts', rows: rows.map((p) => ({
+    sheets: [{ name: 'Posts', titel: `Posts ${label}`, sub: `${subtitle}${q ? ` · gezocht op “${q}”` : ''}`, breed: { Post: 60 }, rows: rows.map((p) => ({
       Datum: p.published_local.slice(0, 16).replace('T', ' '), Locatie: (p.locations || [p.location_id]).map((id) => loc(id).name).join(', '), Platform: PLATFORM_LABEL[p.platform],
       Soort: TYPE_LABEL[p.media_type] || '', 'Organisch of advertentie': p.is_ad ? 'Advertentie' : 'Organisch', Samenwerking: p.is_collab ? `@${p.username || 'onbekend'}` : p.own_collab ? 'Eigen accounts' : '', Varianten: p.variants || null, Post: capText(p),
       ...Object.fromEntries([['Weergaven', 'views'], ['Bereik', 'reach'], ['Likes', 'likes'], ['Opmerkingen', 'comments'], ['Gedeeld', 'shares'], ['Opgeslagen', 'saves'], ['Interacties', 'interactions']]

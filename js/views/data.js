@@ -5,10 +5,10 @@
 // Alles volgt dezelfde keuze. Rekenwerk staat in historie.js; hier alleen de weergave.
 // Adres: #/data/hg?j=2026&m=11&v=jaar&p=instagram&lijn=likes
 //   j: jaren (zie jaren.js) · m: maand · v: vergelijken met "vorige" maand of "jaar" ervoor
-//   p: kanaal · lijn: één cijfer uitlichten
+//   p: kanaal · lijn: één cijfer uitlichten · rang: posts op interacties (standaard), reach of views
 // =====================================================================
-import { loc, bestMoments, WEEKDAYS, SLOTS, byType, autoInsights, dayLabel, TYPE_LABEL, TYPE_PLURAL, PLATFORM_LABEL } from '../data.js';
-import { maakHistorie, LIJNEN } from '../historie.js';
+import { loc, bestMoments, WEEKDAYS, SLOTS, byType, autoInsights, dayLabel, TYPE_LABEL, TYPE_PLURAL, PLATFORM_LABEL, collabPosts, ownCollabLinks } from '../data.js';
+import { maakHistorie, LIJNEN, ym } from '../historie.js';
 import { MON, MAAND, currentMonth } from '../components/periode.js';
 import { parseJaren, periodeTekst, JarenRij, MaandenRij } from '../components/jaren.js';
 import { LocatieChips, Segment, LOCATIE_KLEUR } from '../components/keuze.js';
@@ -17,6 +17,7 @@ import { DownloadKnop } from '../components/download.js';
 import { esc, attr, nl } from '../components/opmaak.js';
 
 const ORDER = ['hg', 'kbb', 'bb', 'hbvp'];
+const RANG = [[null, 'Interacties'], ['views', 'Weergaven'], ['reach', 'Bereik']];
 const cap1 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const pick = (q, key, list, def) => (list.includes(q.get(key)) ? q.get(key) : def);
 
@@ -116,19 +117,29 @@ export function renderData({ data, location, query, now = currentMonth() }) {
   const posts = k.posts(alle ? JAREN : jaren, M);
   const I = (p) => Number(p.interactions) || 0;
   const best = [...posts].sort((a, b) => I(b) - I(a) || a.published_local.localeCompare(b.published_local));
-  const slecht = best.slice(3).sort((a, b) => I(a) - I(b) || (Number(a.views) || 0) - (Number(b.views) || 0) || b.published_local.localeCompare(a.published_local)).slice(0, 3);
+  // Samenwerkingen op een ander account doen mee bij de beste posts (met label), niet bij de slechtste:
+  // het zijn niet onze eigen posts. Bereik geeft Meta er niet van, dus daar vallen ze vanzelf af.
+  const rang = pick(query, 'rang', ['reach', 'views'], 'interactions'), R = (p) => Number(p[rang]);
+  const bekend = (p) => p[rang] !== null && p[rang] !== undefined;
+  const maanden = (alle ? JAREN : jaren).flatMap((y) => (M === null ? MON.map((_, m) => ym(y, m)) : [ym(y, M)]));
+  const samen = platform === 'facebook' ? [] : collabPosts(data.collabs, { locations: locs, months: maanden });
+  const eigenSamen = ownCollabLinks(data.collabs);
+  const top3 = [...posts, ...samen].filter(bekend).sort((a, b) => R(b) - R(a) || a.published_local.localeCompare(b.published_local)).slice(0, 3);
+  const slecht = posts.filter((p) => bekend(p) && !top3.includes(p)).sort((a, b) => R(a) - R(b) || (Number(a.views) || 0) - (Number(b.views) || 0) || b.published_local.localeCompare(a.published_local)).slice(0, 3);
+  const samenTag = (p) => (p.is_collab || eigenSamen.has(p.permalink) ? `<span class="adtag samen">SAMENWERKING${p.is_collab && p.username ? ` · @${esc(p.username)}` : ''}</span>` : '');
   const tekst = (p) => String(p.caption || '').replace(/\s+/g, ' ').trim() || 'Post zonder tekst';
   const item = (p, i) => {
-    const feit = [[p.reach, 'bereik'], [p.views, 'weergaven'], [I(p), I(p) === 1 ? 'interactie' : 'interacties']].filter(([x]) => x !== null && x !== undefined);
+    const feit = [[p.reach, 'bereik'], [p.views, 'weergaven'], [p.interactions, I(p) === 1 ? 'interactie' : 'interacties']].filter(([x]) => x !== null && x !== undefined);
     return `<div class="top-item"><span class="rk-n" style="color:${LOCATIE_KLEUR[p.location_id].opLicht}">${i + 1}</span>
       <div class="thumbbox" aria-hidden="true">${esc(TYPE_LABEL[p.media_type] || '')}${p.thumbnail_url ? `<img src="${esc(p.thumbnail_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</div>
-      <div class="top-tekst"><span class="meta">${esc(loc(p.location_id).short)} · ${PLATFORM_LABEL[p.platform]} · ${esc(dayLabel(p))} ${p.published_local.slice(0, 4)}</span>
+      <div class="top-tekst"><span class="meta">${samenTag(p)}${esc((p.locations || [p.location_id]).map((id) => loc(id).short).join(' en '))} · ${PLATFORM_LABEL[p.platform]} · ${esc(dayLabel(p))} ${p.published_local.slice(0, 4)}</span>
         ${p.permalink ? `<a class="cap" href="${esc(p.permalink)}" target="_blank" rel="noopener" title="${esc(tekst(p))}">${esc(tekst(p))}</a>` : `<span class="cap">${esc(tekst(p))}</span>`}
         <span class="nums">${feit.map(([x, t]) => `<b>${nl(x)}</b> ${t}`).join(' · ')}</span></div></div>`;
   };
   const kortPeriode = periodeTekst(keuze, true);
   const lijst = (titel, items, leeg) => `<section class="card toplist"><h2>${titel} · ${esc(kortPeriode)}</h2>${items.length ? items.map(item).join('') : `<p class="small muted">${leeg}</p>`}</section>`;
-  const n3 = Math.min(3, best.length);
+  const n3 = top3.length;
+  const geenRang = posts.length && rang !== 'interactions' ? `${rang === 'reach' ? 'Bereik' : 'Weergaven'} per post ${rang === 'reach' ? 'is' : 'zijn'} er vanaf 2025. Kies 2025 of later, of rangschik op interacties.` : 'Geen posts in deze periode.';
   const naarPosts = new URLSearchParams({ j: alle ? 'alle' : jaren.join(','), ...(M === null ? {} : { m: String(M + 1) }), ...(platform === 'samen' ? {} : { p: platform }) });
 
   // ---------- weergaven per post en posts per week ----------
@@ -175,14 +186,15 @@ export function renderData({ data, location, query, now = currentMonth() }) {
   const make = () => {
     const vol = (x) => (x === null ? 'onbekend' : Math.round(x));
     const bestand = `data-overzicht ${plaats.replace(/&/g, 'en')} ${platform === 'samen' ? '' : `${kanaal} `}${periode.replace(/,/g, '')}.xlsx`;
+    const sub = `${kanaal} · ${periode} · gedownload op ${new Date().toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Amsterdam' })}`;
     return {
       filename: bestand, melding: `Gedownload: ${plaats}, ${periode} (Excel).`,
       sheets: [
-        { name: perJaar ? 'Per jaar' : 'Per maand', rows: kol.filter(([y, m]) => !(y === nowY && m > nowM)).map((p) => ({ Periode: cap1(naam(p)), ...Object.fromEntries(LIJNEN.map((l) => [l.id === 'reach' && p[1] === null ? 'Bereik (gem. per maand)' : l.label, vol(waarde(l.id, p))])), 'Loopt nog': loopt(p) ? 'ja' : '' })) },
-        ...(cy ? [{ name: 'Vergelijking', rows: [...cijfers.map((c) => ({ Cijfer: c.l.label, [cap1(kortP([yr, M]))]: vol(c.a), [cap1(kortP(cy))]: vol(c.b), Verschil: c.d === null ? '' : Math.round(c.d) })), { Cijfer: tegelNoot }] }] : []),
-        { name: 'Posts', rows: best.map((p) => ({ Datum: p.published_local.slice(0, 16).replace('T', ' '), Locatie: loc(p.location_id).name, Kanaal: PLATFORM_LABEL[p.platform], Soort: TYPE_LABEL[p.media_type] || '', Post: tekst(p),
+        { name: perJaar ? 'Per jaar' : 'Per maand', titel: `${plaats}: cijfers ${perJaar ? 'per jaar' : 'per maand'}`, sub, rows: kol.filter(([y, m]) => !(y === nowY && m > nowM)).map((p) => ({ Periode: cap1(naam(p)), ...Object.fromEntries(LIJNEN.map((l) => [l.id === 'reach' && p[1] === null ? 'Bereik (gem. per maand)' : l.label, vol(waarde(l.id, p))])), 'Loopt nog': loopt(p) ? 'ja' : '' })) },
+        ...(cy ? [{ name: 'Vergelijking', titel: `${plaats}: ${tegelTitel}`, sub: tegelNoot, rows: cijfers.map((c) => ({ Cijfer: c.l.label, [cap1(kortP([yr, M]))]: vol(c.a), [cap1(kortP(cy))]: vol(c.b), Verschil: c.d === null ? '' : { v: Math.round(c.d), s: 'verschil' }, 'Verschil %': c.d === null || !c.b ? '' : { v: c.d / c.b, s: 'procent' } })) }] : []),
+        { name: 'Posts', titel: `${plaats}: ${nl(best.length)} posts`, sub: `${sub} · meeste interacties bovenaan`, breed: { Post: 60 }, rows: best.map((p) => ({ Datum: p.published_local.slice(0, 16).replace('T', ' '), Locatie: loc(p.location_id).name, Kanaal: PLATFORM_LABEL[p.platform], Soort: TYPE_LABEL[p.media_type] || '', Post: tekst(p),
           Bereik: p.reach ?? 'onbekend', Weergaven: p.views ?? 'onbekend', Interacties: I(p), Likes: p.likes, Opmerkingen: p.comments, Link: p.permalink || '' })) },
-        { name: 'Uitleg', rows: [{ Uitleg: `${plaats} · ${kanaal} · ${periode}` }, ...noot.split(/(?<=\.) /).map((t) => ({ Uitleg: t }))] }
+        { name: 'Uitleg', titel: 'Uitleg bij de cijfers', sub, breed: { Uitleg: 130 }, rows: noot.split(/(?<=\.) /).map((t) => ({ Uitleg: t })) }
       ]
     };
   };
@@ -206,11 +218,12 @@ export function renderData({ data, location, query, now = currentMonth() }) {
     ${tegels}
   </section>
 
-  <div class="grid2 start">
-    ${lijst(n3 === 1 ? 'Beste post' : `Beste ${n3 || 3} posts`, best.slice(0, 3), 'Geen posts in deze periode.')}
-    ${lijst(slecht.length === 1 ? 'Slechtste post' : `Slechtste ${slecht.length || 3} posts`, slecht, best.length ? 'Niet meer posts in deze periode.' : 'Geen posts in deze periode.')}
+  <div class="sect-head"><h2>Beste en slechtste posts</h2><div class="rk"><span class="small muted">Rangschikken op</span>${Segment({ label: 'Rangschikken op', key: 'rang', options: RANG, current: rang === 'interactions' ? null : rang })}</div></div>
+  <div class="grid2 start onder">
+    ${lijst(n3 === 1 ? 'Beste post' : `Beste ${n3 || 3} posts`, top3, geenRang)}
+    ${lijst(slecht.length === 1 ? 'Slechtste post' : `Slechtste ${slecht.length || 3} posts`, slecht, n3 ? 'Niet meer posts in deze periode.' : geenRang)}
   </div>
-  <p class="small muted onder">Op volgorde van interacties: likes, opmerkingen, gedeeld en opgeslagen samen.${runs && !alle ? ' Posts van de laatste dagen staan soms laag omdat ze nog interacties krijgen.' : ''} <a href="#/posts/${location}?${naarPosts}">Alle posts van deze periode bekijken</a></p>
+  <p class="small muted onder">${{ interactions: 'Op volgorde van interacties: likes, opmerkingen, gedeeld en opgeslagen samen.', views: 'Op volgorde van weergaven.', reach: 'Op volgorde van bereik.' }[rang]} ${rang === 'reach' ? 'Samenwerkingen op een ander account doen hier niet mee: Meta geeft er geen bereik van.' : 'Samenwerkingen op een ander account doen mee bij de beste posts, niet bij de slechtste.'}${rang === 'views' ? ' Van samenwerkingen zijn weergaven alleen bij reels bekend.' : ''}${runs && !alle ? ' Posts van de laatste dagen staan soms laag omdat ze nog cijfers krijgen.' : ''} <a href="#/posts/${location}?${naarPosts}">Alle posts van deze periode bekijken</a></p>
 
   <section class="card"><div class="card-head"><h2>Weergaven per post en posts per week</h2><span class="small muted">${esc(plaats)} · ${esc(kanaal)} · ${esc(periode)}</span></div>
     <div class="grid2">${gem}</div>

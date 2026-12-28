@@ -454,3 +454,4 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line)
   .tl-item { grid-template-columns: 1fr; }
   .lijnen { min-width: 760px; }
 }
+.adtag.samen { background: #E3EEF9; color: #1D4468; }
