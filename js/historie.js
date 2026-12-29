@@ -39,9 +39,11 @@ export function vasteVolgers(accountMonthly) {
     if (i < 0) continue;
     let stand = Number(rows[i].followers_end);
     for (let j = i + 1; j < rows.length; j++) {
+      // Niet kijken naar followers_end van de database: die laat oude maanden weg zodra de nieuwste stand
+      // een paar dagen voorloopt op de nieuwe en vertrokken volgers. Dat verschilt per moment van de dag.
       const later = rows[j - 1];
-      stand -= (Number(later.follows) || 0) - (Number(later.unfollows) || 0);
-      nieuw.set(rows[j], rows[j].month.slice(0, 7) >= BEGIN.instagram.followers && known(rows[j].followers_end) ? stand : null);
+      if (stand !== null) stand = known(later.follows) ? stand - (Number(later.follows) - (Number(later.unfollows) || 0)) : null;
+      nieuw.set(rows[j], rows[j].month.slice(0, 7) >= BEGIN.instagram.followers ? stand : null);
     }
   }
   return accountMonthly.map((r) => (nieuw.has(r) ? { ...r, followers_end: nieuw.get(r) } : r));
