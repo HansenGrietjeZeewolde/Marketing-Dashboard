@@ -7,11 +7,12 @@
 //  - weergaven = de hele pagina (account_monthly), zoals Business Suite; weergaven per post
 //    (pviews) = alleen de posts zelf, vanaf 2025;
 //  - bereik = uniek per maand. Per jaar het gemiddelde per maand, want dezelfde mensen komen terug;
+//  - cijfers over posts alleen als minstens 90% van die posts een bruikbaar getal heeft (dekking);
 //  - volgers = de stand aan het eind van de periode;
 //  - de lopende maand vergelijken we met dezelfde dagen van een eerdere maand.
 // Maanden zijn overal 0 (januari) t/m 11 (december).
 // =====================================================================
-import { BEGIN, POSTWEERGAVEN } from './begindata.js';
+import { BEGIN, POSTWEERGAVEN, dekking } from './begindata.js';
 import { isAdPost, daysInMonth } from './data.js';
 
 export const LIJNEN = [
@@ -106,10 +107,9 @@ export function maakHistorie(data, now) {
       if (!aan.length) return null;
       if (['followers', 'views', 'reach'].includes(id)) return sumStrict(accs.map((a) => cijfer(id, a, key)));
       if (id === 'pviews' && aan.some((a) => key < POSTWEERGAVEN(a.l, a.p))) return null;
-      return aan.reduce((s, a) => {
-        const list = cel.get(`${a.k}|${key}`) || [];
-        return s + tel(dag ? list.filter((p) => Number(p.published_local.slice(8, 10)) <= dag) : list, id);
-      }, 0);
+      const list = aan.flatMap((a) => cel.get(`${a.k}|${key}`) || []).filter((p) => !dag || Number(p.published_local.slice(8, 10)) <= dag);
+      if (['likes', 'comments'].includes(id) && list.length && !dekking(list, id).genoeg) return null;
+      return tel(list, id);
     }
 
     // Weergaven van dag 1 t/m n van een maand, om eerlijk met de lopende maand te vergelijken.
@@ -141,6 +141,10 @@ export function maakHistorie(data, now) {
       const v = maanden(y).filter((m) => id !== 'views' || actief(ym(y, m)).length).map((m) => month(id, y, m));
       if (id === 'views') return sumStrict(y === nowY && v.length > 1 && v.at(-1) === null ? v.slice(0, -1) : v);
       if (id === 'pviews' && y < 2025) return null;
+      if (['likes', 'comments'].includes(id)) {
+        const lijst = posts([y], null);
+        if (lijst.length && !dekking(lijst, id).genoeg) return null;
+      }
       const w = v.filter((x) => x !== null);
       return w.length ? w.reduce((a, b) => a + b, 0) : null;
     }
@@ -164,17 +168,27 @@ export function maakHistorie(data, now) {
     }
     // Weergaven per post of posts per week over een of meer perioden [jaar, maand of null].
     function gemiddeld(id, perioden, part = false) {
+      // Weergaven per post: over alle posts van de perioden samen, met de 90%-regel.
+      if (id === 'pviews') {
+        const erbij = (p, m) => {   // `part`: alleen dezelfde dagen als de lopende maand
+          const pm = Number(p.published_local.slice(5, 7)) - 1, opTijd = Number(p.published_local.slice(8, 10)) <= postDag;
+          return !part || (m !== null ? opTijd : pm < nowM || (pm === nowM && opTijd));
+        };
+        const lijst = perioden.flatMap(([y, m]) => posts([y], m).filter((p) => erbij(p, m)));
+        const { met, genoeg } = dekking(lijst, 'views');
+        return genoeg ? met.reduce((s, p) => s + Number(p.views), 0) / met.length : null;
+      }
       let a = 0, b = 0, ok = false;
       for (const [y, m] of perioden) {
-        const n = value('posts', y, m, { part }), x = id === 'week' ? n : value('pviews', y, m, { part });
-        if (n === null || x === null || (!n && id !== 'week')) continue;
-        ok = true; a += x; b += id === 'week' ? dagen(y, m, part) / 7 : n;
+        const n = value('posts', y, m, { part });
+        if (n === null) continue;
+        ok = true; a += n; b += dagen(y, m, part) / 7;
       }
       return ok && b ? a / b : null;
     }
     // Losse posts van de gekozen jaren (en maand).
-    const posts = (jaren, m) => rows.filter((p) => locs.includes(p.location_id) && plats.includes(p.platform) &&
-      jaren.includes(Number(p.published_local.slice(0, 4))) && (m === null || Number(p.published_local.slice(5, 7)) - 1 === m));
+    function posts(jaren, m) { return rows.filter((p) => locs.includes(p.location_id) && plats.includes(p.platform) &&
+      jaren.includes(Number(p.published_local.slice(0, 4))) && (m === null || Number(p.published_local.slice(5, 7)) - 1 === m)); }
     return { month, year, value, vanaf, handmatig, avgReach, gemiddeld, dagen, posts, fullDays, postDag };
   }
 

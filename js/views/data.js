@@ -9,6 +9,7 @@
 // =====================================================================
 import { loc, bestMoments, WEEKDAYS, SLOTS, byType, autoInsights, dayLabel, TYPE_LABEL, TYPE_PLURAL, PLATFORM_LABEL, collabPosts, ownCollabLinks } from '../data.js';
 import { maakHistorie, LIJNEN, ym } from '../historie.js';
+import { dekking } from '../begindata.js';
 import { MON, MAAND, currentMonth } from '../components/periode.js';
 import { parseJaren, periodeTekst, JarenRij, MaandenRij } from '../components/jaren.js';
 import { LocatieChips, Segment, LOCATIE_KLEUR } from '../components/keuze.js';
@@ -127,11 +128,14 @@ export function renderData({ data, location, query, now = currentMonth() }) {
   // het zijn niet onze eigen posts. Bereik geeft Meta er niet van, dus daar vallen ze vanzelf af.
   const rang = pick(query, 'rang', ['reach', 'views'], 'interactions'), R = (p) => Number(p[rang]);
   const bekend = (p) => p[rang] !== null && p[rang] !== undefined;
+  const dekR = dekking(posts, rang), dekB = dekking(posts, 'reach');
+  // Uitleg bij de 90%-regel: van hoeveel posts het cijfer bekend is.
+  const teWeinig = (d, wat) => `Te weinig gegevens: ${wat} is van ${nl(d.met.length)} van de ${nl(d.totaal)} posts bekend, en dat moet minstens 90% zijn.`;
   const maanden = (alle ? JAREN : jaren).flatMap((y) => (M === null ? MON.map((_, m) => ym(y, m)) : [ym(y, M)]));
   const samen = platform === 'facebook' ? [] : collabPosts(data.collabs, { locations: locs, months: maanden });
   const eigenSamen = ownCollabLinks(data.collabs);
-  const top3 = [...posts, ...samen].filter(bekend).sort((a, b) => R(b) - R(a) || a.published_local.localeCompare(b.published_local)).slice(0, 3);
-  const slecht = posts.filter((p) => bekend(p) && !top3.includes(p)).sort((a, b) => R(a) - R(b) || (Number(a.views) || 0) - (Number(b.views) || 0) || b.published_local.localeCompare(a.published_local)).slice(0, 3);
+  const top3 = (dekR.genoeg || !posts.length ? [...posts, ...samen] : []).filter(bekend).sort((a, b) => R(b) - R(a) || a.published_local.localeCompare(b.published_local)).slice(0, 3);
+  const slecht = (dekR.genoeg ? posts : []).filter((p) => bekend(p) && !top3.includes(p)).sort((a, b) => R(a) - R(b) || (Number(a.views) || 0) - (Number(b.views) || 0) || b.published_local.localeCompare(a.published_local)).slice(0, 3);
   const samenTag = (p) => (p.is_collab || eigenSamen.has(p.permalink) ? `<span class="adtag samen">SAMENWERKING${p.is_collab && p.username ? ` · @${esc(p.username)}` : ''}</span>` : '');
   const tekst = (p) => String(p.caption || '').replace(/\s+/g, ' ').trim() || 'Post zonder tekst';
   const item = (p, i) => {
@@ -145,7 +149,7 @@ export function renderData({ data, location, query, now = currentMonth() }) {
   const kortPeriode = periodeTekst(keuze, true);
   const lijst = (titel, items, leeg) => `<section class="card toplist"><h2>${titel} · ${esc(kortPeriode)}</h2>${items.length ? items.map(item).join('') : `<p class="small muted">${leeg}</p>`}</section>`;
   const n3 = top3.length;
-  const geenRang = posts.length && rang !== 'interactions' ? `${rang === 'reach' ? 'Bereik' : 'Weergaven'} per post ${rang === 'reach' ? 'is' : 'zijn'} er vanaf 2025. Kies 2025 of later, of rangschik op interacties.` : 'Geen posts in deze periode.';
+  const geenRang = posts.length ? `${teWeinig(dekR, { reach: 'het bereik', views: 'het aantal weergaven', interactions: 'het aantal interacties' }[rang])}${rang === 'interactions' ? '' : ' Kies een latere periode of rangschik op interacties.'}` : 'Geen posts in deze periode.';
   const naarPosts = new URLSearchParams({ j: alle ? 'alle' : jaren.join(','), ...(M === null ? {} : { m: String(M + 1) }), ...(platform === 'samen' ? {} : { p: platform }) });
 
   // ---------- weergaven per post en posts per week ----------
@@ -154,16 +158,15 @@ export function renderData({ data, location, query, now = currentMonth() }) {
   const gem = [['pviews', 'Weergaven per post', LIJNEN[1]], ['week', 'Posts per week', LIJNEN[5]]].map(([id, label, l]) => {
     const g = k.gemiddeld(id, nu), oud = cy ? k.gemiddeld(id, [cy], runs) : null, d = g !== null && oud ? Math.round((g / oud - 1) * 100) : null;
     return `<div class="tegel"><span class="t-label"><i style="background:${l.kleur}"></i>${label}</span>
-      <span class="t-kop"><b class="t-waarde">${f1(g)}</b>${d === null ? '' : `<b class="${d > 0 ? 't-op' : d < 0 ? 't-neer' : 'muted'}">${d ? `${d > 0 ? '+' : '−'}${Math.abs(d)}% t.o.v. ` : 'gelijk aan '}${esc(kortP(cy))}</b>`}</span>
+      <span class="t-kop"><b class="t-waarde">${g === null && posts.length ? 'te weinig gegevens' : f1(g)}</b>${d === null ? '' : `<b class="${d > 0 ? 't-op' : d < 0 ? 't-neer' : 'muted'}">${d ? `${d > 0 ? '+' : '−'}${Math.abs(d)}% t.o.v. ` : 'gelijk aan '}${esc(kortP(cy))}</b>`}</span>
       ${Staafjes({ kleur: l.kleur, licht: l.licht, fmt: f1, ariaLabel: `${label}, ${plaats}, ${periode}`,
         staven: kol.map((p) => ({ v: k.gemiddeld(id, [p]), naam: cap1(naam(p)), licht: !perJaar && M !== null && p[1] !== M,
           x: perJaar ? String(p[0]) : kol.length <= 12 ? MON[p[1]] : p[1] === 0 ? String(p[0]) : '' })) })}</div>`;
   }).join('');
 
-  // ---------- beste momenten en soort post (bereik per post is er vanaf 2025) ----------
-  const metBereik = posts.filter((p) => p.reach !== null && p.reach !== undefined);
-  const teOud = '<p class="empty">Bereik per post is er vanaf 2025. Kies 2025 of later.</p>';
-  const geenBereik = posts.length && posts.every((p) => p.published_local < '2025') ? teOud : '<p class="empty">Geen posts met bereik in deze periode.</p>';
+  // ---------- beste momenten en soort post (met de 90%-regel) ----------
+  const metBereik = dekB.genoeg ? dekB.met : [];
+  const geenBereik = `<p class="empty">${posts.length ? `${teWeinig(dekB, 'het bereik')} Bereik per post klopt op Instagram vanaf januari 2025 en op Facebook vanaf mei 2025.` : 'Geen posts in deze periode.'}</p>`;
   const moments = bestMoments(metBereik);
   const goed = moments.flatMap((row, d) => row.map((c, s) => ({ ...c, d, s }))).filter((c) => c.n >= 5).sort((a, b) => b.avg - a.avg);
   const maxAvg = Math.max(1, ...goed.map((c) => c.avg));
@@ -233,7 +236,7 @@ export function renderData({ data, location, query, now = currentMonth() }) {
 
   <section class="card"><div class="card-head"><h2>Weergaven per post en posts per week</h2><span class="small muted">${esc(plaats)} · ${esc(kanaal)} · ${esc(periode)}</span></div>
     <div class="grid2">${gem}</div>
-    <p class="small muted">Weergaven per post telt alleen de posts zelf, vanaf 2025. In de grafiek bovenaan telt de hele pagina mee. Eén post die het heel goed doet, trekt het gemiddelde omhoog.</p></section>
+    <p class="small muted">Weergaven per post telt alleen de posts zelf. Je ziet het als het van minstens 90% van de posts bekend is, meestal vanaf 2025. In de grafiek bovenaan telt de hele pagina mee. Eén post die het heel goed doet, trekt het gemiddelde omhoog.</p></section>
 
   <section class="grid2 start">
     <div class="card">

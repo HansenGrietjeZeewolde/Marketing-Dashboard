@@ -7,6 +7,7 @@ import { auth, db, invoke } from './api.js';
 import { header, VIEWS, isBeheer, esc } from './ui.js';
 import { mergeMonthTotals, mergeFbActivity, dayIndex, applyRunningMonth } from './data.js';
 import { vasteVolgers } from './historie.js';
+import { zonderFoutBereik } from './begindata.js';
 import { ADVERTENTIES_AAN } from './config.js';
 import { currentMonth, addMonths } from './components/periode.js';
 import { renderLogin } from './views/login.js';
@@ -74,7 +75,7 @@ async function loadData() {
   ]);
   const allowed = isAdmin ? ['hg', 'kbb', 'hbvp', 'bb'] : members.filter((m) => m.user_id === profile.id).map((m) => m.location_id);
   const days = dayIndex(daily);
-  data = { posts: mergeFbActivity(posts, fbActivity), days,
+  data = { posts: zonderFoutBereik(mergeFbActivity(posts, fbActivity)), days,
     accountMonthly: applyRunningMonth(vasteVolgers(mergeMonthTotals(accountMonthly, monthTotals)), days, accounts, now), monthTotals, manual, summaries, members, accounts, adAccounts, adCampaigns, adDaily, adAds, adPaid, collabs, allowed,
     team: [], syncRuns: [], metaConnection: null };
   if (isAdmin) await loadBeheer();

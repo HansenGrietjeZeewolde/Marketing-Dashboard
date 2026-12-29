@@ -85,6 +85,7 @@ export const VERANDERINGEN = [
   {"jaar": "2026", "datum": "23 dec 2026", "soort": "wij", "titel": "Alle oude posts opgehaald", "tekst": "6.183 posts van de vier locaties, vanaf de allereerste.", "bron": "Onze data", "url": ""},
   {"jaar": "2026", "datum": "28 dec 2026", "soort": "wij", "titel": "Alle oude posts staan in het dashboard, en de 90%-regel is afgesproken", "tekst": "4.459 posts van vóór 2025 ingeladen, en 86 ontbrekende Facebook-reels van 2025 toegevoegd.", "bron": "Onze regel", "url": ""},
   {"jaar": "2026", "datum": "29 dec 2026", "soort": "wij", "titel": "Lijsten van marketing ingeladen", "tekst": "88 maandcijfers uit 2024 en 2025 die Meta niet meer geeft: volgers, weergaven en bereik.", "bron": "Excel van marketing", "url": ""},
+  {"jaar": "2026", "datum": "29 dec 2026", "soort": "wij", "titel": "2025 en ouder op slot, en de 90%-regel werkt", "tekst": "Oude cijfers kunnen niet meer per ongeluk veranderen. Bij te weinig bruikbare posts toont het dashboard geen cijfer.", "bron": "Onze regel", "url": ""},
   {"jaar": "2027", "datum": "jan 2027", "soort": "meta", "titel": "Cijfers van januari 2025 kunnen bij Meta verdwijnen", "tekst": "Meta bewaart paginacijfers twee jaar. Wat Meta nog had, hebben wij al opgeslagen.", "bron": "Meta", "url": "https://developers.facebook.com/docs/graph-api/reference/insights/"},
 ];
 
@@ -106,10 +107,10 @@ export const BRUIKBAAR = [
 ];
 
 export const REGELS = [
-  {"titel": "De 90%-regel", "tekst": "We tonen een cijfer alleen als minstens 90% van de posts in die periode een bruikbaar getal heeft. Anders staat er “te weinig gegevens”.", "bouwen": true},
+  {"titel": "De 90%-regel", "tekst": "We tonen een cijfer over posts alleen als minstens 90% van de posts in die periode een bruikbaar getal heeft. Anders staat er “te weinig gegevens”. Bereik per post op Facebook telt mee vanaf mei 2025: daarvoor geeft Meta veel te lage getallen.", "bouwen": false},
   {"titel": "Onbekend is nooit 0", "tekst": "Weten we iets niet, dan blijft het leeg. Een 0 betekent echt nul.", "bouwen": false},
   {"titel": "Met de hand bijgehouden vult alleen gaten", "tekst": "Geeft Meta een maand niet meer, dan gebruiken we het cijfer dat marketing toen opschreef. Een cijfer van Meta gaat altijd voor. In de grafiek staat het erbij als je zo’n maand aanwijst.", "bouwen": false},
-  {"titel": "Tot en met 2025 staat vast", "tekst": "Eén keer opgehaald en gecontroleerd, daarna niet meer wijzigen. Alle posts zijn ingeladen. Het slot erop moet nog gebouwd worden.", "bouwen": true},
+  {"titel": "Tot en met 2025 staat vast", "tekst": "Eén keer opgehaald, daarna niet meer wijzigen. De database houdt dat sinds 29 december 2026 zelf tegen. Advertenties vallen hier niet onder.", "bouwen": false},
   {"titel": "Vanaf 2026 houden we bij", "tekst": "Posts tot 35 dagen oud elke dag, tot 90 dagen elke zondag. Daarna blijft de laatste stand staan.", "bouwen": false},
   {"titel": "Bereik nooit optellen", "tekst": "Dezelfde mensen komen terug, dus dagen optellen telt mensen dubbel.", "bouwen": false},
   {"titel": "Oude interacties niet overschrijven", "tekst": "Meta telt nu anders. Opnieuw ophalen zou oude dagcijfers veranderen.", "bouwen": false},
