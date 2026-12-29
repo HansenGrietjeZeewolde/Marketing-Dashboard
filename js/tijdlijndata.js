@@ -89,25 +89,26 @@ export const VERANDERINGEN = [
 ];
 
 // Vanaf wanneer elk cijfer te gebruiken is (jaar met decimalen). onjuist: vanaf hier geeft Meta soms een getal dat niet klopt.
+// hand: vanaf hier tot `vanaf` gebruiken we het cijfer dat marketing met de hand bijhield.
 export const BRUIKBAAR = [
   {"cijfer": "Likes en opmerkingen", "plat": "facebook", "onjuist": null, "vanaf": 2013.09, "tekst": "februari 2013"},
   {"cijfer": "Likes en opmerkingen", "plat": "instagram", "onjuist": null, "vanaf": 2017.25, "tekst": "maart 2017"},
   {"cijfer": "Weergaven per post", "plat": "facebook", "onjuist": 2013.09, "vanaf": 2025.0, "tekst": "januari 2025"},
   {"cijfer": "Weergaven per post", "plat": "instagram", "onjuist": 2017.25, "vanaf": 2024.52, "tekst": "juli 2024"},
-  {"cijfer": "Weergaven per maand", "plat": "facebook", "onjuist": null, "vanaf": 2024.75, "tekst": "oktober 2024"},
-  {"cijfer": "Weergaven per maand", "plat": "instagram", "onjuist": null, "vanaf": 2025.17, "tekst": "maart 2025"},
+  {"cijfer": "Weergaven per maand", "plat": "facebook", "onjuist": null, "hand": 2024.75, "vanaf": 2025.0, "tekst": "oktober 2024"},
+  {"cijfer": "Weergaven per maand", "plat": "instagram", "onjuist": null, "hand": 2025.17, "vanaf": 2025.67, "tekst": "maart 2025"},
   {"cijfer": "Bereik per maand", "plat": "facebook", "onjuist": null, "vanaf": 2025.33, "tekst": "mei 2025"},
-  {"cijfer": "Bereik per maand", "plat": "instagram", "onjuist": null, "vanaf": 2024.0, "tekst": "januari 2024"},
+  {"cijfer": "Bereik per maand", "plat": "instagram", "onjuist": null, "hand": 2024.0, "vanaf": 2025.0, "tekst": "januari 2024"},
   {"cijfer": "Interacties per maand", "plat": "facebook", "onjuist": null, "vanaf": 2025.67, "tekst": "september 2025"},
   {"cijfer": "Interacties per maand", "plat": "instagram", "onjuist": null, "vanaf": 2025.67, "tekst": "september 2025"},
   {"cijfer": "Volgers", "plat": "facebook", "onjuist": null, "vanaf": 2025.0, "tekst": "januari 2025"},
-  {"cijfer": "Volgers", "plat": "instagram", "onjuist": null, "vanaf": 2024.92, "tekst": "december 2024"},
+  {"cijfer": "Volgers", "plat": "instagram", "onjuist": null, "hand": 2024.92, "vanaf": 2025.83, "tekst": "december 2024"},
 ];
 
 export const REGELS = [
   {"titel": "De 90%-regel", "tekst": "We tonen een cijfer alleen als minstens 90% van de posts in die periode een bruikbaar getal heeft. Anders staat er “te weinig gegevens”.", "bouwen": true},
   {"titel": "Onbekend is nooit 0", "tekst": "Weten we iets niet, dan blijft het leeg. Een 0 betekent echt nul.", "bouwen": false},
-  {"titel": "Met de hand bijgehouden vult alleen gaten", "tekst": "Geeft Meta een maand niet meer, dan gebruiken we het cijfer dat marketing toen opschreef. Een cijfer van Meta gaat altijd voor.", "bouwen": false},
+  {"titel": "Met de hand bijgehouden vult alleen gaten", "tekst": "Geeft Meta een maand niet meer, dan gebruiken we het cijfer dat marketing toen opschreef. Een cijfer van Meta gaat altijd voor. In de grafiek staat het erbij als je zo’n maand aanwijst.", "bouwen": false},
   {"titel": "Tot en met 2025 staat vast", "tekst": "Eén keer opgehaald en gecontroleerd, daarna niet meer wijzigen. Alle posts zijn ingeladen. Het slot erop moet nog gebouwd worden.", "bouwen": true},
   {"titel": "Vanaf 2026 houden we bij", "tekst": "Posts tot 35 dagen oud elke dag, tot 90 dagen elke zondag. Daarna blijft de laatste stand staan.", "bouwen": false},
   {"titel": "Bereik nooit optellen", "tekst": "Dezelfde mensen komen terug, dus dagen optellen telt mensen dubbel.", "bouwen": false},
