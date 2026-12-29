@@ -5,14 +5,14 @@
 // Alles volgt dezelfde keuze. Rekenwerk staat in historie.js; hier alleen de weergave.
 // Adres: #/data/hg?j=2026&m=11&v=jaar&p=instagram&lijn=likes
 //   j: jaren (zie jaren.js) · m: maand · v: vergelijken met "vorige" maand of "jaar" ervoor
-//   p: kanaal · lijn: één cijfer uitlichten · rang: posts op interacties (standaard), reach of views
+//   p: kanaal · g: "een" = alles in één grafiek, anders losse grafieken · lijn: daarin één cijfer uitlichten · rang: posts op interacties (standaard), reach of views
 // =====================================================================
 import { loc, bestMoments, WEEKDAYS, SLOTS, byType, autoInsights, dayLabel, TYPE_LABEL, TYPE_PLURAL, PLATFORM_LABEL, collabPosts, ownCollabLinks } from '../data.js';
 import { maakHistorie, LIJNEN, ym } from '../historie.js';
 import { MON, MAAND, currentMonth } from '../components/periode.js';
 import { parseJaren, periodeTekst, JarenRij, MaandenRij } from '../components/jaren.js';
 import { LocatieChips, Segment, LOCATIE_KLEUR } from '../components/keuze.js';
-import { Lijnen, Staafjes } from '../components/lijnen.js';
+import { Lijnen, LosseGrafieken, Staafjes } from '../components/lijnen.js';
 import { DownloadKnop } from '../components/download.js';
 import { esc, attr, nl } from '../components/opmaak.js';
 
@@ -45,7 +45,9 @@ export function renderData({ data, location, query, now = currentMonth() }) {
   const JAREN = Array.from({ length: nowY - eerste + 1 }, (_, i) => eerste + i);
   const perJaar = alle || jaren.length > 4;   // 5 jaren of meer: één punt per jaar
   const v = single ? pick(query, 'v', M === null ? ['jaar'] : ['vorige', 'jaar'], 'geen') : 'geen';
-  const focus = LIJNEN.findIndex((l) => l.id === query.get('lijn'));
+  const los = query.get('g') !== 'een';
+  const focus = los ? -1 : LIJNEN.findIndex((l) => l.id === query.get('lijn'));
+  const metVorig = los && v === 'jaar' && !perJaar;   // elk cijfer met vorig jaar als stippellijn
   const plaats = location === 'alle' ? 'Alle locaties' : loc(location).short;
   const kanaal = platform === 'samen' ? 'Facebook en Instagram' : PLATFORM_LABEL[platform];
   const periode = periodeTekst(keuze);
@@ -59,22 +61,24 @@ export function renderData({ data, location, query, now = currentMonth() }) {
   const nuNoot = `Loopt nog: posts t/m ${k.postDag} ${MON[nowM]}${k.fullDays ? `, weergaven t/m ${k.fullDays} ${MON[nowM]}` : ''}`;
   const waarom = (id, [y, m]) => (id === 'views' && m === null && y === 2025 ? 'niet compleet' : id === 'reach' && m === null && y < 2026 ? 'vanaf 2026' : y === nowY && m > nowM ? 'komt nog' : ['followers', 'views', 'reach'].includes(id) ? 'onbekend' : '–');
   const schim = focus >= 0 && v === 'jaar' && !perJaar ? { label: `${LIJNEN[focus].label} ${yr - 1}`, waarden: MON.map((_, m) => k.month(LIJNEN[focus].id, yr - 1, m)) } : null;
-  const grafiek = Lijnen({
+  const grafiek = (los ? LosseGrafieken : Lijnen)({
     kolommen: kol.map((p) => ({ jaar: p[0], naam: cap1(naam(p)), loopt: loopt(p),
       label: perJaar ? String(p[0]) : jaren.length > 2 && p[1] % 3 ? '' : MON[p[1]], vet: !perJaar && p[1] === M,
       noot: loopt(p) ? nuNoot : p[0] === nowY && p[1] > nowM ? 'Deze maand komt nog' : perJaar ? 'Klik voor de maanden' : 'Klik om deze maand te kiezen',
       set: perJaar ? { j: String(p[0]), m: null, v: null } : p[1] === M ? { m: null, v: null } : { m: p[1] + 1 } })),
-    lijnen: LIJNEN.map((l) => ({ ...l, waarden: kol.map((p) => waarde(l.id, p)), onbekend: (j) => waarom(l.id, kol[j]) })),
-    focus, schim, jaarblokken: !perJaar && multi ? jaren : [], banden: M === null || perJaar ? [] : jaren.map((_, n) => n * 12 + M),
-    ariaLabel: `${LIJNEN.map((l) => l.label.toLowerCase()).join(', ')} van ${plaats}, ${periode}, elke lijn op een eigen schaal`
+    lijnen: LIJNEN.map((l) => ({ ...l, waarden: kol.map((p) => waarde(l.id, p)), vorig: metVorig ? MON.map((_, m) => k.month(l.id, yr - 1, m)) : null, onbekend: (j) => waarom(l.id, kol[j]) })),
+    focus, schim, vorigNaam: metVorig ? String(yr - 1) : '', jaarblokken: !perJaar && multi ? jaren : [], banden: M === null || perJaar ? [] : jaren.map((_, n) => n * 12 + M),
+    ariaLabel: `${LIJNEN.map((l) => l.label.toLowerCase()).join(', ')} van ${plaats}, ${periode}, ${los ? 'elk in een eigen grafiek' : 'elke lijn op een eigen schaal'}`
   });
-  const subtitel = `${alle ? 'Totalen per jaar. Kies één of meer jaren.' : perJaar ? (M === null ? 'Totalen per jaar van de gekozen jaren.' : `De maand ${MAAND[M]} in de gekozen jaren.`) : `Totalen per maand in ${periodeTekst({ jaren, maand: null })}.`} Elke lijn heeft een eigen schaal: bovenaan is het hoogste punt, onderaan is nul.`;
+  const subtitel = `${alle ? 'Totalen per jaar. Kies één of meer jaren.' : perJaar ? (M === null ? 'Totalen per jaar van de gekozen jaren.' : `De maand ${MAAND[M]} in de gekozen jaren.`) : `Totalen per maand in ${periodeTekst({ jaren, maand: null })}.`}${los ? ` Elk cijfer heeft een eigen grafiek met een eigen as.${metVorig ? ` De stippellijn is ${yr - 1}.` : ''}` : ' Elke lijn heeft een eigen schaal: bovenaan is het hoogste punt, onderaan is nul.'}`;
   const lijnKnop = (id, label, kleur, on) => `<button type="button" class="lijnknop" aria-pressed="${on}" ${on ? `style="border-color:${kleur}"` : ''} data-set="${attr({ lijn: id })}"><i style="background:${kleur}"></i>${esc(label)}</button>`;
-  const lijnRij = `<div class="jrow lijnrij" role="group" aria-label="Lijnen">${lijnKnop(null, 'Alles', '#2B1E3F', focus < 0)}${LIJNEN.map((l, i) => lijnKnop(l.id, l.label, l.kleur, i === focus)).join('')}
-    <span class="small muted">${v === 'jaar' && focus < 0 ? `Kies één lijn om ook ${yr - 1} in de grafiek te zien` : 'Kies alles, of één lijn om die uit te lichten'}</span></div>`;
+  const lijnRij = `<div class="frow">${Segment({ label: 'Weergave van de grafiek', key: 'g', options: [[null, 'Losse grafieken'], ['een', 'Alles in één grafiek']], current: los ? null : 'een' })}
+    ${los ? '' : `<div class="jrow lijnrij" role="group" aria-label="Lijnen">${lijnKnop(null, 'Alles', '#2B1E3F', focus < 0)}${LIJNEN.map((l, i) => lijnKnop(l.id, l.label, l.kleur, i === focus)).join('')}</div>
+    <span class="small muted">${v === 'jaar' && focus < 0 ? `Kies één lijn om ook ${yr - 1} in de grafiek te zien` : 'Kies alles, of één lijn om die uit te lichten'}</span>`}</div>`;
   const noot = [
     'Weergaven is alles wat er op de pagina bekeken is, ook verhalen en oudere posts, net als in Business Suite.',
     platform === 'facebook' ? 'Vanaf januari 2025.' : platform === 'instagram' ? 'Vanaf september 2025.' : 'Facebook vanaf januari 2025, Instagram vanaf september 2025; samen dus vanaf september 2025.',
+    los ? 'De as van volgers begint niet bij nul, zodat je de groei ziet.' : '',
     `Volgers zijn er ${platform === 'facebook' ? 'vanaf januari 2025' : 'vanaf november 2025'}, bereik ${perJaar && M === null ? 'vanaf 2026, als gemiddelde per maand' : platform === 'instagram' ? 'vanaf januari 2025' : 'vanaf mei 2025'}.`,
     platform === 'samen' || locs.length > 1 ? 'Bereik is opgeteld: wie meer accounts ziet, telt vaker mee.' : '',
     platform === 'samen' ? 'Een post die op beide kanalen staat, telt twee keer.' : '',

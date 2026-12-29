@@ -415,6 +415,7 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line)
 .lk-rij i { width: 14px; height: 4px; border-radius: 2px; }
 .lk-rij span:nth-child(2) { flex: 1; }
 .lk-rij .b { font-weight: 800; }
+.lk-vorig { font-size: 12px; min-width: 92px; text-align: right; }
 .tegels-blok { border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 12px; }
 .tegels-blok h3 { font-size: 17px; }
 .tegels { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }

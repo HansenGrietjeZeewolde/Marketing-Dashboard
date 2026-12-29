@@ -1,6 +1,8 @@
 // =====================================================================
-// De grote lijngrafiek van de startpagina: per cijfer een lijn met een eigen schaal
-// (bovenaan het hoogste punt, onderaan nul). Kolommen zijn aanklikbaar.
+// De grafieken van de startpagina, in twee weergaven op dezelfde tijdlijn:
+//   LosseGrafieken  per cijfer een eigen grafiek met een eigen as, onder elkaar
+//   Lijnen          alles in één grafiek, elke lijn met een eigen schaal (onderaan nul)
+// Kolommen zijn aanklikbaar.
 // Aanwijzen gaat zonder het scherm opnieuw te tekenen: zie bindLijnen.
 // =====================================================================
 import { esc, attr, nl } from './opmaak.js';
@@ -86,6 +88,85 @@ export function Lijnen({ kolommen, lijnen, focus = -1, schim = null, jaarblokken
     </svg><div class="lk-tip" hidden></div></div></div>`;
 }
 
+// ---------- losse grafieken ----------
+const L0 = 214, L1 = 1140, BAAN = 104;
+const kort = (v) => (v >= 1e6 ? `${nl(v / 1e6, v % 1e6 ? (v % 1e5 ? 2 : 1) : 0)} mln` : nl(Math.round(v)));
+// Mooie as met drie getallen. `vanNul` false: de as mag hoger beginnen (volgers), anders is de lijn plat.
+export function as3(waarden, vanNul = true) {
+  const hi = Math.max(...waarden), lo = vanNul ? 0 : Math.min(...waarden);
+  const nodig = Math.max((hi - lo) / 2, vanNul ? 0.5 : hi * 0.01, 1e-9);
+  let macht = 10 ** Math.floor(Math.log10(nodig));
+  for (;; macht *= 10) for (const f of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8]) {
+    const stap = f * macht;
+    if (stap < 1 || !Number.isInteger(stap)) continue;
+    const onder = vanNul ? 0 : Math.floor(lo / stap) * stap;
+    if (onder + 2 * stap >= hi) return [onder, onder + stap, onder + 2 * stap];
+  }
+}
+
+// kolommen: [{ label, naam, noot, vet, set, jaar, loopt }]
+// lijnen: [{ id, label, kleur, licht, waarden, vorig (zelfde maanden een jaar eerder, of null), onbekend }]
+// vorigNaam: naam van de stippellijn · jaarblokken: jaartallen boven groepen van 12 maanden
+// banden: gemarkeerde kolommen
+export function LosseGrafieken({ kolommen, lijnen, vorigNaam = '', jaarblokken = [], banden = [], ariaLabel }) {
+  const w = (L1 - L0) / kolommen.length, mid = (j) => +(L0 + (j + 0.5) * w).toFixed(1);
+  const BOVEN = jaarblokken.length ? 34 : 12, BODEM = BOVEN + lijnen.length * BAAN, H = BODEM + 36;
+  const out = [], punten = kolommen.map(() => []);
+  const text = (x, y, a, s, wt, c, t) => out.push(`<text x="${x}" y="${y}" text-anchor="${a}" font-size="${s}" font-weight="${wt}" fill="${c}" paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">${esc(t)}</text>`);
+  const path = (d, c, sw, dash) => d && out.push(`<path d="${d}" fill="none" stroke="${c}" stroke-width="${sw}"${dash ? ` stroke-dasharray="${dash}"` : ''} stroke-linejoin="round" stroke-linecap="round"></path>`);
+  const lijn = (v, Y) => {
+    const runs = [[]];
+    v.forEach((x, j) => {
+      if (j && jaarblokken.length && kolommen[j].jaar - kolommen[j - 1].jaar > 1) runs.push([]);
+      if (x === null) runs.push([]); else runs[runs.length - 1].push([mid(j), Y(x)]);
+    });
+    return runs.map(smooth).filter(Boolean).join(' ');
+  };
+  jaarblokken.forEach((y, n) => {
+    text(+(L0 + (n * 12 + 6) * w).toFixed(1), 20, 'middle', 15, 800, '#2B1E3F', String(y));
+    if (n) path(`M${(L0 + n * 12 * w).toFixed(1)} 10V${BODEM - 14}`, '#CFC7DB', 1.5, y - jaarblokken[n - 1] > 1 ? '' : '4 5');
+  });
+  lijnen.forEach((l, i) => {
+    const top = BOVEN + i * BAAN + 14, bodem = BOVEN + (i + 1) * BAAN - 14;
+    const ok = [...l.waarden, ...(l.vorig || [])].filter((x) => x !== null);
+    out.push(`<circle cx="6" cy="${top + 9}" r="5" fill="${l.kleur}"></circle>`);
+    text(18, top + 14, 'start', 15, 800, '#2B1E3F', l.label);
+    if (!ok.length) {
+      out.push(`<line x1="${L0}" x2="${L1}" y1="${bodem}" y2="${bodem}" stroke="#ECE6F3"></line>`);
+      text((L0 + L1) / 2, (top + bodem) / 2 + 5, 'middle', 13, 400, '#6B5E7A', 'Geen cijfers in deze periode');
+      return;
+    }
+    const as = as3(ok, l.id !== 'followers'), Y = (x) => +(bodem - ((x - as[0]) / (as[2] - as[0])) * (bodem - top)).toFixed(1);
+    as.forEach((t, n) => {
+      out.push(`<line x1="${L0}" x2="${L1}" y1="${Y(t)}" y2="${Y(t)}" stroke="${n ? '#F1ECF6' : '#CFC7DB'}"></line>`);
+      text(L0 - 10, Y(t) + 4, 'end', 12, 400, '#6B5E7A', kort(t));
+    });
+    if (l.vorig) path(lijn(l.vorig, Y), l.kleur, 2, '3 6');
+    path(lijn(l.waarden, Y), l.kleur, 2.5, '');
+    let e = -1;
+    l.waarden.forEach((x, j) => {
+      if (x === null) return;
+      e = j;
+      punten[j].push([Y(x), l.kleur, kolommen[j].loopt]);
+      out.push(`<circle cx="${mid(j)}" cy="${Y(x)}" r="${kolommen.length > 24 ? 2.5 : 3.5}" fill="${kolommen[j].loopt ? '#ffffff' : l.kleur}" stroke="${l.kleur}" stroke-width="2"></circle>`);
+    });
+    if (e >= 0) text(+(mid(e) + 11).toFixed(1), Y(l.waarden[e]) + 5, 'start', 13, 800, '#2B1E3F', kort(l.waarden[e]));
+  });
+  const g = (x) => (x === null ? 'onbekend' : nl(Math.round(x)));
+  TIPS = kolommen.map((k, j) => ({ x: mid(j), naam: k.naam, noot: k.noot, punten: punten[j],
+    rijen: lijnen.map((l) => ({ c: l.kleur, label: l.label, v: l.waarden[j] === null ? (l.onbekend?.(j) || 'onbekend') : g(l.waarden[j]), weet: l.waarden[j] !== null,
+      vorig: l.vorig ? `${vorigNaam}: ${g(l.vorig[j])}` : '' })) }));
+
+  const cols = kolommen.map((k, j) => `<text x="${mid(j)}" y="${BODEM + 14}" text-anchor="middle" font-size="13" font-weight="${k.vet ? 800 : 400}" fill="#2B1E3F">${esc(k.label)}</text>
+    <rect class="lk" data-kolom="${j}" data-set="${attr(k.set)}" x="${(L0 + j * w).toFixed(1)}" y="6" width="${w.toFixed(1)}" height="${BODEM + 22}" fill="transparent"></rect>`).join('');
+  return `<div class="lijnen-scroll"><div class="lijnen" data-lijnen>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(ariaLabel)}">
+      ${banden.map((j) => `<rect x="${(L0 + j * w).toFixed(1)}" y="${BOVEN - 4}" width="${w.toFixed(1)}" height="${BODEM - BOVEN + 26}" rx="10" fill="#F1ECF8"></rect>`).join('')}
+      <line class="lk-lijn" y1="${BOVEN}" y2="${BODEM - 10}" stroke="#6B5E7A" visibility="hidden"></line>
+      ${out.join('')}<g class="lk-punten"></g>${cols}
+    </svg><div class="lk-tip" hidden></div></div></div>`;
+}
+
 export function bindLijnen(root) {
   const uit = (box) => {
     box.querySelector('.lk-tip').hidden = true;
@@ -102,7 +183,7 @@ export function bindLijnen(root) {
     lijn.setAttribute('x1', t.x); lijn.setAttribute('x2', t.x); lijn.setAttribute('visibility', 'visible');
     box.querySelector('.lk-punten').innerHTML = t.punten.map(([y, c, loopt]) => `<circle cx="${t.x}" cy="${y}" r="6" fill="${loopt ? '#ffffff' : c}" stroke="${c}" stroke-width="2"></circle>`).join('');
     const tip = box.querySelector('.lk-tip'), links = (t.x / W) * 100, om = links > 55;
-    tip.innerHTML = `<b class="lk-naam">${esc(t.naam)}</b>${t.rijen.map((r) => `<span class="lk-rij"><i style="background:${r.c}"></i><span>${esc(r.label)}</span><span class="${r.weet ? 'b' : 'muted'}">${esc(r.v)}</span></span>`).join('')}<span class="tiny muted">${esc(t.noot)}</span>`;
+    tip.innerHTML = `<b class="lk-naam">${esc(t.naam)}</b>${t.rijen.map((r) => `<span class="lk-rij"><i style="background:${r.c}"></i><span>${esc(r.label)}</span><span class="${r.weet ? 'b' : 'muted'}">${esc(r.v)}</span>${r.vorig ? `<span class="lk-vorig muted">${esc(r.vorig)}</span>` : ''}</span>`).join('')}<span class="tiny muted">${esc(t.noot)}</span>`;
     tip.style.left = `${(links + (om ? -1.5 : 1.5)).toFixed(1)}%`;
     tip.style.transform = `translateX(${om ? '-100%' : '0'})`;
     tip.hidden = false;
