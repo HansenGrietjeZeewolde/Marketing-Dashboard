@@ -53,7 +53,7 @@ const dagWeergaven = (m) => db.select('account_daily', {
 async function loadData() {
   const isAdmin = isBeheer(profile);
   const now = currentMonth(), jaar = Number(now.slice(0, 4));
-  const [posts, accountMonthly, summaries, members, accounts, adAccounts, adCampaigns, adDaily, adAds, adPaid, monthTotals, collabs, fbActivity, daily] = await Promise.all([
+  const [posts, accountMonthly, summaries, members, accounts, adAccounts, adCampaigns, adDaily, adAds, adPaid, monthTotals, manual, collabs, fbActivity, daily] = await Promise.all([
     Promise.all([...Array.from({ length: jaar - 2025 + 1 }, (_, i) => recentePosts(jaar - i)), oudePosts()]).then((x) => x.flat()),
     db.select('account_monthly', { select: '*' }),
     db.select('ai_summaries', { select: 'month,location_key,screen,bullets,created_at' }),
@@ -66,6 +66,8 @@ async function loadData() {
     ADVERTENTIES_AAN ? db.select('ad_paid_monthly', { select: 'location_id,platform,month,views,interactions' }).catch(() => null) : null,
     // Bestaat de tabel nog niet, dan staat er bij bereik "–".
     db.select('account_month_totals', { select: '*' }).catch(() => null),
+    // Met de hand bijgehouden maandcijfers, voor maanden die Meta niet meer geeft.
+    db.select('account_month_manual', { select: 'location_id,platform,month,followers,views,reach' }).catch(() => []),
     db.select('collab_posts', { select: 'location_id,external_id,username,own,published_local,media_type,caption,permalink,thumbnail_url,likes,comments,shares,saves,views', order: 'published_local.desc,external_id.desc' }).catch(() => null),
     db.select('fb_post_activity', { select: 'post_id,likes,comments,shares', order: 'post_id', limit: '20000' }).catch(() => null),
     Promise.all([now, addMonths(now, -1), addMonths(now, -12)].map(dagWeergaven)).then((x) => x.flat())
@@ -73,7 +75,7 @@ async function loadData() {
   const allowed = isAdmin ? ['hg', 'kbb', 'hbvp', 'bb'] : members.filter((m) => m.user_id === profile.id).map((m) => m.location_id);
   const days = dayIndex(daily);
   data = { posts: mergeFbActivity(posts, fbActivity), days,
-    accountMonthly: applyRunningMonth(vasteVolgers(mergeMonthTotals(accountMonthly, monthTotals)), days, accounts, now), monthTotals, summaries, members, accounts, adAccounts, adCampaigns, adDaily, adAds, adPaid, collabs, allowed,
+    accountMonthly: applyRunningMonth(vasteVolgers(mergeMonthTotals(accountMonthly, monthTotals)), days, accounts, now), monthTotals, manual, summaries, members, accounts, adAccounts, adCampaigns, adDaily, adAds, adPaid, collabs, allowed,
     team: [], syncRuns: [], metaConnection: null };
   if (isAdmin) await loadBeheer();
 }

@@ -58,13 +58,15 @@ export function renderData({ data, location, query, now = currentMonth() }) {
   const waarde = (id, [y, m]) => (m === null ? k.year(id, y) : k.month(id, y, m));
   const naam = ([y, m]) => (m === null ? String(y) : `${MAAND[m]} ${y}`);
   const loopt = ([y, m]) => y === nowY && (m === null || m === nowM);
+  const sinds = (id) => { const s = k.vanaf(id); return s ? `${MAAND[Number(s.slice(5)) - 1]} ${s.slice(0, 4)}` : 'nog onbekend'; };
+  const handKol = kol.map(([y, m]) => m !== null && k.handmatig(y, m));
   const nuNoot = `Loopt nog: posts t/m ${k.postDag} ${MON[nowM]}${k.fullDays ? `, weergaven t/m ${k.fullDays} ${MON[nowM]}` : ''}`;
   const waarom = (id, [y, m]) => (id === 'views' && m === null && y === 2025 ? 'niet compleet' : id === 'reach' && m === null && y < 2026 ? 'vanaf 2026' : y === nowY && m > nowM ? 'komt nog' : ['followers', 'views', 'reach'].includes(id) ? 'onbekend' : '–');
   const schim = focus >= 0 && v === 'jaar' && !perJaar ? { label: `${LIJNEN[focus].label} ${yr - 1}`, waarden: MON.map((_, m) => k.month(LIJNEN[focus].id, yr - 1, m)) } : null;
   const grafiek = (los ? LosseGrafieken : Lijnen)({
-    kolommen: kol.map((p) => ({ jaar: p[0], naam: cap1(naam(p)), loopt: loopt(p),
+    kolommen: kol.map((p, j) => ({ jaar: p[0], naam: cap1(naam(p)), loopt: loopt(p),
       label: perJaar ? String(p[0]) : jaren.length > 2 && p[1] % 3 ? '' : MON[p[1]], vet: !perJaar && p[1] === M,
-      noot: loopt(p) ? nuNoot : p[0] === nowY && p[1] > nowM ? 'Deze maand komt nog' : perJaar ? 'Klik voor de maanden' : 'Klik om deze maand te kiezen',
+      noot: handKol[j] ? 'Deels met de hand bijgehouden, want Meta geeft deze maand niet meer' : loopt(p) ? nuNoot : p[0] === nowY && p[1] > nowM ? 'Deze maand komt nog' : perJaar ? 'Klik voor de maanden' : 'Klik om deze maand te kiezen',
       set: perJaar ? { j: String(p[0]), m: null, v: null } : p[1] === M ? { m: null, v: null } : { m: p[1] + 1 } })),
     lijnen: LIJNEN.map((l) => ({ ...l, waarden: kol.map((p) => waarde(l.id, p)), vorig: metVorig ? MON.map((_, m) => k.month(l.id, yr - 1, m)) : null, onbekend: (j) => waarom(l.id, kol[j]) })),
     focus, schim, vorigNaam: metVorig ? String(yr - 1) : '', jaarblokken: !perJaar && multi ? jaren : [], banden: M === null || perJaar ? [] : jaren.map((_, n) => n * 12 + M),
@@ -77,9 +79,9 @@ export function renderData({ data, location, query, now = currentMonth() }) {
     <span class="small muted">${v === 'jaar' && focus < 0 ? `Kies één lijn om ook ${yr - 1} in de grafiek te zien` : 'Kies alles, of één lijn om die uit te lichten'}</span>`}</div>`;
   const noot = [
     'Weergaven is alles wat er op de pagina bekeken is, ook verhalen en oudere posts, net als in Business Suite.',
-    platform === 'facebook' ? 'Vanaf januari 2025.' : platform === 'instagram' ? 'Vanaf september 2025.' : 'Facebook vanaf januari 2025, Instagram vanaf september 2025; samen dus vanaf september 2025.',
+    `Te zien vanaf: weergaven ${sinds('views')}, volgers ${sinds('followers')}, bereik ${perJaar && M === null ? '2026, als gemiddelde per maand' : sinds('reach')}.`,
+    handKol.some(Boolean) ? 'Oudere maanden die Meta niet meer geeft, zijn met de hand bijgehouden door marketing. Dat staat erbij als je een maand aanwijst.' : '',
     los ? 'De as van volgers begint niet bij nul, zodat je de groei ziet.' : '',
-    `Volgers zijn er ${platform === 'facebook' ? 'vanaf januari 2025' : 'vanaf november 2025'}, bereik ${perJaar && M === null ? 'vanaf 2026, als gemiddelde per maand' : platform === 'instagram' ? 'vanaf januari 2025' : 'vanaf mei 2025'}.`,
     platform === 'samen' || locs.length > 1 ? 'Bereik is opgeteld: wie meer accounts ziet, telt vaker mee.' : '',
     platform === 'samen' ? 'Een post die op beide kanalen staat, telt twee keer.' : '',
     location === 'bb' && platform !== 'instagram' ? 'Tot december 2023 zijn dit de cijfers van de vorige eigenaren.' : ''
@@ -111,8 +113,8 @@ export function renderData({ data, location, query, now = currentMonth() }) {
     runs && cy ? `${nuMaand}, dus we vergelijken met dezelfde dagen: tot en met de ${k.postDag}e${k.fullDays ? `, en bij weergaven tot en met de ${k.fullDays}e` : ''}. Nieuwe posts krijgen er nog weergaven en likes bij.`
       : runs ? `${nuMaand}: posts tot en met de ${k.postDag}e${k.fullDays ? `, weergaven tot en met de ${k.fullDays}e` : ''}.` : '',
     'Volgers is de stand aan het eind van de periode.',
-    M === null && platform !== 'facebook' && (jaren.includes(2025) || cy?.[0] === 2025) ? 'Weergaven van heel 2025 ontbreken, omdat Instagram pas in september 2025 begint.' : '',
-    M === null ? `Bereik is het gemiddelde per maand${cy || multi ? ', over de maanden die in elk gekozen jaar vanaf 2025 compleet zijn' : ''}.` : '',
+    M === null && platform !== 'facebook' && (jaren.includes(2025) || cy?.[0] === 2025) && k.year('views', 2025) === null ? 'Weergaven van heel 2025 ontbreken, omdat Instagram pas in maart 2025 begint.' : '',
+    M === null ? `Bereik is het gemiddelde per maand${cy || multi ? ', over de maanden die in elk gekozen jaar bekend zijn' : ''}.` : '',
     M !== null && cy && runs ? 'Bereik van deze maand is nog niet compleet, dus daar staat geen verschil bij.' : ''
   ].filter(Boolean).join(' ');
   const tegels = alle ? '' : `<div class="tegels-blok"><h3>${esc(tegelTitel)}</h3><div class="tegels">${cijfers.map(tegel).join('')}</div><p class="small muted">${esc(tegelNoot)}</p></div>`;
@@ -194,7 +196,7 @@ export function renderData({ data, location, query, now = currentMonth() }) {
     return {
       filename: bestand, melding: `Gedownload: ${plaats}, ${periode} (Excel).`,
       sheets: [
-        { name: perJaar ? 'Per jaar' : 'Per maand', titel: `${plaats}: cijfers ${perJaar ? 'per jaar' : 'per maand'}`, sub, rows: kol.filter(([y, m]) => !(y === nowY && m > nowM)).map((p) => ({ Periode: cap1(naam(p)), ...Object.fromEntries(LIJNEN.map((l) => [l.id === 'reach' && p[1] === null ? 'Bereik (gem. per maand)' : l.label, vol(waarde(l.id, p))])), 'Loopt nog': loopt(p) ? 'ja' : '' })) },
+        { name: perJaar ? 'Per jaar' : 'Per maand', titel: `${plaats}: cijfers ${perJaar ? 'per jaar' : 'per maand'}`, sub, rows: kol.map((p, j) => [p, handKol[j]]).filter(([[y, m]]) => !(y === nowY && m > nowM)).map(([p, hand]) => ({ Periode: cap1(naam(p)), ...Object.fromEntries(LIJNEN.map((l) => [l.id === 'reach' && p[1] === null ? 'Bereik (gem. per maand)' : l.label, vol(waarde(l.id, p))])), 'Loopt nog': loopt(p) ? 'ja' : '', ...(handKol.some(Boolean) ? { 'Deels met de hand bijgehouden': hand ? 'ja' : '' } : {}) })) },
         ...(cy ? [{ name: 'Vergelijking', titel: `${plaats}: ${tegelTitel}`, sub: tegelNoot, rows: cijfers.map((c) => ({ Cijfer: c.l.label, [cap1(kortP([yr, M]))]: vol(c.a), [cap1(kortP(cy))]: vol(c.b), Verschil: c.d === null ? '' : { v: Math.round(c.d), s: 'verschil' }, 'Verschil %': c.d === null || !c.b ? '' : { v: c.d / c.b, s: 'procent' } })) }] : []),
         { name: 'Posts', titel: `${plaats}: ${nl(best.length)} posts`, sub: `${sub} · meeste interacties bovenaan`, breed: { Post: 60 }, rows: best.map((p) => ({ Datum: p.published_local.slice(0, 16).replace('T', ' '), Locatie: loc(p.location_id).name, Kanaal: PLATFORM_LABEL[p.platform], Soort: TYPE_LABEL[p.media_type] || '', Post: tekst(p),
           Bereik: p.reach ?? 'onbekend', Weergaven: p.views ?? 'onbekend', Interacties: I(p), Likes: p.likes, Opmerkingen: p.comments, Link: p.permalink || '' })) },

@@ -2,6 +2,8 @@
 // Rekenwerk van de startpagina: alle cijfers per maand en per jaar, vanaf de eerste post.
 // Los van de browser, zodat het in Node te testen is. Regels:
 //  - onbekend is null, nooit 0;
+//  - ontbreekt een maandcijfer bij Meta, dan telt het cijfer dat marketing met de hand bijhield
+//    (manual, tabel account_month_manual). Het echte cijfer gaat altijd voor;
 //  - weergaven = de hele pagina (account_monthly), zoals Business Suite; weergaven per post
 //    (pviews) = alleen de posts zelf, vanaf 2025;
 //  - bereik = uniek per maand. Per jaar het gemiddelde per maand, want dezelfde mensen komen terug;
@@ -20,7 +22,7 @@ export const LIJNEN = [
   { id: 'comments', label: 'Opmerkingen', kleur: '#eda100', licht: '#F8D99A' },
   { id: 'posts', label: 'Posts', kleur: '#4a3aa7', licht: '#B7B0DC' }
 ];
-const PLATS = ['facebook', 'instagram'];
+const MND12 = Array.from({ length: 12 }, (_, m) => m);
 const known = (v) => v !== null && v !== undefined;
 export const ym = (y, m) => `${y}-${String(m + 1).padStart(2, '0')}`;
 const sumStrict = (list) => (!list.length || list.some((v) => !known(v)) ? null : list.reduce((a, b) => a + b, 0));
@@ -49,7 +51,7 @@ export function vasteVolgers(accountMonthly) {
   return accountMonthly.map((r) => (nieuw.has(r) ? { ...r, followers_end: nieuw.get(r) } : r));
 }
 
-// data: { posts, accountMonthly, monthTotals, days, accounts, allowed }; now: "2026-12".
+// data: { posts, accountMonthly, monthTotals, manual, days, accounts, allowed }; now: "2026-12".
 export function maakHistorie(data, now) {
   const nowY = Number(now.slice(0, 4)), nowM = Number(now.slice(5)) - 1;
   const cel = new Map(), begin = {}, rows = data.posts.filter((p) => !isAdPost(p));
@@ -61,6 +63,7 @@ export function maakHistorie(data, now) {
   }
   const am = new Map(data.accountMonthly.map((r) => [`${r.location_id}|${r.platform}|${r.month.slice(0, 7)}`, r]));
   const mt = new Map((data.monthTotals || []).map((r) => [`${r.location_id}|${r.platform}|${String(r.month).slice(0, 7)}`, r]));
+  const mh = new Map((data.manual || []).map((r) => [`${r.location_id}|${r.platform}|${String(r.month).slice(0, 7)}`, r]));
   // Tot welke dag van de lopende maand zijn er posts en volledige dagen met weergaven?
   const synced = (data.accounts || []).map((a) => a.last_synced_at).filter(Boolean).sort().pop();
   const syncDag = synced ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(synced)) : '';
@@ -77,31 +80,31 @@ export function maakHistorie(data, now) {
     const actief = (key) => accs.filter((a) => begin[a.k] && key >= begin[a.k]);
     const fullDays = Math.max(0, ...accs.map((a) => am.get(`${a.k}|${now}`)?.full_days || 0));
 
+    // Eén maandcijfer (volgers, weergaven of bereik) van één account: Meta, anders met de hand bijgehouden.
+    // Een account dat er nog niet was, had er 0.
+    function uitMeta(id, a, key) {
+      if (key < BEGIN[a.p][id]) return null;
+      const r = am.get(`${a.k}|${key}`);
+      const v = id === 'followers' ? r?.followers_end : id === 'views' ? (r && r.complete !== false ? r.views : null) : mt.get(`${a.k}|${key}`)?.reach;
+      return known(v) ? Number(v) : null;
+    }
+    const metDeHand = (id, a, key) => { const v = mh.get(`${a.k}|${key}`)?.[id]; return known(v) && uitMeta(id, a, key) === null ? Number(v) : null; };
+    const cijfer = (id, a, key) => (begin[a.k] && key < begin[a.k] ? 0 : uitMeta(id, a, key) ?? metDeHand(id, a, key));
+    // Zit er in deze maand een met de hand bijgehouden cijfer dat we ook echt tonen?
+    const handmatig = (y, m) => ['followers', 'views', 'reach'].some((id) => month(id, y, m) !== null && accs.some((a) => metDeHand(id, a, ym(y, m)) !== null));
+    // Eerste maand waarvoor dit cijfer er is, als "2025-03".
+    function vanaf(id) {
+      for (let y = 2024; y <= nowY; y++) for (let m = 0; m < 12; m++) if (month(id, y, m) !== null) return ym(y, m);
+      return null;
+    }
+
     // `dag`: alleen de posts t/m die dag van de maand.
     function month(id, y, m, dag = 0) {
       const key = ym(y, m);
       if (key > now) return null;
-      if (id === 'followers') {
-        return sumStrict(accs.map((a) => (key >= BEGIN[a.p].followers ? am.get(`${a.k}|${key}`)?.followers_end : null)).map((v) => (known(v) ? Number(v) : null)));
-      }
-      if (id === 'views') {
-        return sumStrict(accs.map((a) => {
-          const r = am.get(`${a.k}|${key}`);
-          return key >= BEGIN[a.p].views && r && r.complete !== false && known(r.views) ? Number(r.views) : null;
-        }));
-      }
-      if (id === 'reach') {
-        if (!actief(key).length) return null;
-        // Een account dat er nog niet was, had geen bereik; een ontbrekend cijfer is onbekend.
-        return sumStrict(accs.map((a) => {
-          if (key < BEGIN[a.p].reach) return null;
-          if (!begin[a.k] || key < begin[a.k]) return 0;
-          const v = mt.get(`${a.k}|${key}`)?.reach;
-          return known(v) ? Number(v) : null;
-        }));
-      }
       const aan = actief(key);
       if (!aan.length) return null;
+      if (['followers', 'views', 'reach'].includes(id)) return sumStrict(accs.map((a) => cijfer(id, a, key)));
       if (id === 'pviews' && aan.some((a) => key < POSTWEERGAVEN(a.l, a.p))) return null;
       return aan.reduce((s, a) => {
         const list = cel.get(`${a.k}|${key}`) || [];
@@ -124,7 +127,8 @@ export function maakHistorie(data, now) {
     const maanden = (y) => Array.from({ length: y === nowY ? nowM + 1 : 12 }, (_, m) => m);
     // Gemiddeld bereik per volle maand, over de maanden die in elk van de jaren compleet zijn.
     function avgReach(y, others = []) {
-      const w = Array.from({ length: 12 }, (_, m) => m)
+      others = others.filter((q) => MND12.some((m) => month('reach', q, m) !== null));
+      const w = MND12
         .filter((m) => [y, ...others].every((q) => !(q === nowY && m === nowM) && month('reach', q, m) !== null)).map((m) => month('reach', y, m));
       return w.length ? w.reduce((a, b) => a + b, 0) / w.length : null;
     }
@@ -133,7 +137,8 @@ export function maakHistorie(data, now) {
       // Begin van de maand: nog geen stand of volledige dag. Dan telt het jaar t/m de vorige maand.
       if (id === 'followers') return month(id, y, y === nowY ? nowM : 11) ?? (y === nowY && nowM ? month(id, y, nowM - 1) : null);
       if (id === 'reach') return y < 2026 ? null : avgReach(y);
-      const v = maanden(y).map((m) => month(id, y, m));
+      // Weergaven: maanden van vóór de start van het account tellen niet mee.
+      const v = maanden(y).filter((m) => id !== 'views' || actief(ym(y, m)).length).map((m) => month(id, y, m));
       if (id === 'views') return sumStrict(y === nowY && v.length > 1 && v.at(-1) === null ? v.slice(0, -1) : v);
       if (id === 'pviews' && y < 2025) return null;
       const w = v.filter((x) => x !== null);
@@ -141,7 +146,7 @@ export function maakHistorie(data, now) {
     }
     // Waarde van een heel jaar (m = null) of een maand. `part`: alleen dezelfde dagen als de lopende maand.
     function value(id, y, m, { part = false, others = [] } = {}) {
-      if (id === 'reach' && m === null) return avgReach(y, others.filter((q) => q >= 2025));
+      if (id === 'reach' && m === null) return avgReach(y, others);
       if (!part || id === 'followers' || id === 'reach') return m === null ? year(id, y) : month(id, y, m);
       if (m !== null) return deel(id, y, m);
       const voorAf = Array.from({ length: nowM }, (_, q) => month(id, y, q));
@@ -170,7 +175,7 @@ export function maakHistorie(data, now) {
     // Losse posts van de gekozen jaren (en maand).
     const posts = (jaren, m) => rows.filter((p) => locs.includes(p.location_id) && plats.includes(p.platform) &&
       jaren.includes(Number(p.published_local.slice(0, 4))) && (m === null || Number(p.published_local.slice(5, 7)) - 1 === m));
-    return { month, year, value, avgReach, gemiddeld, dagen, posts, fullDays, postDag };
+    return { month, year, value, vanaf, handmatig, avgReach, gemiddeld, dagen, posts, fullDays, postDag };
   }
 
   // Eerste jaar in de jarenrij. Bij alle locaties samen het beginjaar van Hans & Grietje:
