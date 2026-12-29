@@ -1,33 +1,60 @@
 // =====================================================================
 // Hoofdprogramma: inloggen, gegevens laden, schermen tonen, knoppen.
-// Adressen:  #/data/alle?m=2026-07&p=samen   #/posts/hg   #/advertenties   #/beheer   #/mini
+// Adressen:  #/data/alle?j=2026&m=7   #/posts/hg   #/tijdlijn   #/regelboek   #/advertenties   #/beheer   #/mini
 // Oude adressen (#/overzicht, #/analyse) blijven werken.
 // =====================================================================
 import { auth, db, invoke } from './api.js';
 import { header, VIEWS, isBeheer, esc } from './ui.js';
 import { mergeMonthTotals, mergeFbActivity, dayIndex, applyRunningMonth } from './data.js';
+import { vasteVolgers } from './historie.js';
 import { ADVERTENTIES_AAN } from './config.js';
-import { currentMonth } from './components/periode.js';
+import { currentMonth, addMonths } from './components/periode.js';
 import { renderLogin } from './views/login.js';
 import { renderData } from './views/data.js';
 import { renderPosts } from './views/posts.js';
+import { renderTijdlijn, renderRegelboek } from './views/tijdlijn.js';
 import { renderAdvertenties } from './views/advertenties.js';
 import { renderBeheer, beheerUi } from './views/beheer.js';
 import { renderMini } from './views/mini.js';
 import { bindComponents } from './components/staat.js';
+import { bindLijnen } from './components/lijnen.js';
 
 const app = document.getElementById('app');
 let profile = null;
 let data = null;
 
 // ---------------- gegevens ----------------
+// Posts per jaar: een jaar begint in Nederland om 23:00 UTC op 31 december.
+const jaarStart = (y) => `${y - 1}-12-31T23:00:00Z`;
+const recentePosts = (y) => db.select('post_stats', {
+  select: 'id,location_id,platform,published_local,media_type,caption,permalink,thumbnail_url,views,reach,likes,comments,shares,saves,follows,interactions,watch_time_avg_sec,views_d7,reach_d7,interactions_d7,source,is_ad,views_paid,interactions_paid',
+  and: `(published_at.gte.${jaarStart(y)},published_at.lt.${jaarStart(y + 1)})`, order: 'published_at.desc,id.desc'
+});
+// Posts van vóór 2025 staan vast en hebben één meting. Ze komen rechtstreeks uit de tabel posts,
+// in blokken tegelijk: dat is sneller dan via post_stats.
+const LOKAAL = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam', dateStyle: 'short', timeStyle: 'medium' });
+async function oudePosts() {
+  const grens = [2010, 2016, 2019, 2021, 2023, 2025];
+  const blokken = await Promise.all(grens.slice(1).map((tot, i) => db.select('posts', {
+    select: 'id,location_id,platform,published_at,media_type,caption,permalink,thumbnail_url,source,is_ad,post_metrics(captured_on,views,likes,comments,shares,saves,total_interactions)',
+    and: `(published_at.gte.${jaarStart(grens[i])},published_at.lt.${jaarStart(tot)})`, order: 'published_at.desc,id.desc'
+  })));
+  return blokken.reverse().flat().map(({ post_metrics: m, published_at: at, ...p }) => {
+    const c = [...m].sort((a, b) => b.captured_on.localeCompare(a.captured_on))[0] || {};
+    return { ...p, published_local: LOKAAL.format(new Date(at)).replace(' ', 'T'), views: c.views ?? null, reach: null, likes: c.likes ?? null, comments: c.comments ?? null,
+      shares: c.shares ?? null, saves: c.saves ?? null, interactions: c.total_interactions ?? null };
+  });
+}
+// Weergaven per dag: alleen van de lopende maand en de twee maanden waarmee we die vergelijken.
+const dagWeergaven = (m) => db.select('account_daily', {
+  select: 'location_id,platform,day,views', views: 'not.is.null', and: `(day.gte.${m}-01,day.lt.${addMonths(m, 1)}-01)`, order: 'day,account_id'
+});
+
 async function loadData() {
   const isAdmin = isBeheer(profile);
+  const now = currentMonth(), jaar = Number(now.slice(0, 4));
   const [posts, accountMonthly, summaries, members, accounts, adAccounts, adCampaigns, adDaily, adAds, adPaid, monthTotals, collabs, fbActivity, daily] = await Promise.all([
-    db.select('post_stats', {
-      select: 'id,location_id,platform,published_local,media_type,caption,permalink,thumbnail_url,views,reach,likes,comments,shares,saves,follows,interactions,watch_time_avg_sec,views_d7,reach_d7,interactions_d7,source,is_ad,views_paid,interactions_paid',
-      order: 'published_local.desc,id.desc', limit: '20000'
-    }),
+    Promise.all([...Array.from({ length: jaar - 2025 + 1 }, (_, i) => recentePosts(jaar - i)), oudePosts()]).then((x) => x.flat()),
     db.select('account_monthly', { select: '*' }),
     db.select('ai_summaries', { select: 'month,location_key,screen,bullets,created_at' }),
     db.select('location_members', { select: 'user_id,location_id' }),
@@ -41,13 +68,12 @@ async function loadData() {
     db.select('account_month_totals', { select: '*' }).catch(() => null),
     db.select('collab_posts', { select: 'location_id,external_id,username,own,published_local,media_type,caption,permalink,thumbnail_url,likes,comments,shares,saves,views', order: 'published_local.desc,external_id.desc' }).catch(() => null),
     db.select('fb_post_activity', { select: 'post_id,likes,comments,shares', order: 'post_id', limit: '20000' }).catch(() => null),
-    // Weergaven per dag: voor de lopende maand en dezelfde dagen van een eerdere maand.
-    db.select('account_daily', { select: 'location_id,platform,day,views', views: 'not.is.null', order: 'day,account_id' })
+    Promise.all([now, addMonths(now, -1), addMonths(now, -12)].map(dagWeergaven)).then((x) => x.flat())
   ]);
   const allowed = isAdmin ? ['hg', 'kbb', 'hbvp', 'bb'] : members.filter((m) => m.user_id === profile.id).map((m) => m.location_id);
   const days = dayIndex(daily);
   data = { posts: mergeFbActivity(posts, fbActivity), days,
-    accountMonthly: applyRunningMonth(mergeMonthTotals(accountMonthly, monthTotals), days, accounts, currentMonth()), monthTotals, summaries, members, accounts, adAccounts, adCampaigns, adDaily, adAds, adPaid, collabs, allowed,
+    accountMonthly: applyRunningMonth(vasteVolgers(mergeMonthTotals(accountMonthly, monthTotals)), days, accounts, now), monthTotals, summaries, members, accounts, adAccounts, adCampaigns, adDaily, adAds, adPaid, collabs, allowed,
     team: [], syncRuns: [], metaConnection: null };
   if (isAdmin) await loadBeheer();
 }
@@ -79,7 +105,7 @@ function parseRoute() {
   return { view, place, query: new URLSearchParams(qs || '') };
 }
 
-const RENDER = { data: renderData, posts: renderPosts, advertenties: renderAdvertenties, beheer: renderBeheer, mini: renderMini };
+const RENDER = { data: renderData, posts: renderPosts, tijdlijn: renderTijdlijn, regelboek: renderRegelboek, advertenties: renderAdvertenties, beheer: renderBeheer, mini: renderMini };
 
 function render() {
   if (!profile) return;
@@ -232,6 +258,7 @@ app.addEventListener('error', (e) => {
 
 // Klikken in de gedeelde onderdelen (periode, filters, tabellen, download).
 bindComponents(app, () => render());
+bindLijnen(app);
 
 // Bij een ander scherm naar boven; bij een ander filter de scrollpositie houden.
 let lastView = parseRoute().view;

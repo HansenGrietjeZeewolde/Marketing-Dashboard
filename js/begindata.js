@@ -5,8 +5,11 @@
 // =====================================================================
 export const BEGIN = {
   facebook: { followers: '2025-01', views: '2025-01', reach: '2025-05', interactions: '2025-09' },
-  instagram: { followers: '2026-07', views: '2025-09', reach: '2025-01', interactions: '2025-09' }
+  instagram: { followers: '2025-11', views: '2025-09', reach: '2025-01', interactions: '2025-09' }
 };
+
+// Vanaf welke maand de weergaven per post kloppen. Eerder geeft Meta te lage getallen.
+export const POSTWEERGAVEN = (location, platform) => (location === 'hg' && platform === 'instagram' ? '2024-07' : '2025-01');
 
 const MAAND = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 const NAAM = { facebook: 'Facebook', instagram: 'Instagram' };

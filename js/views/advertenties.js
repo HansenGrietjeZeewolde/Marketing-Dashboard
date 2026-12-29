@@ -193,7 +193,7 @@ export function renderAdvertenties({ data, query, profile }) {
   const make = () => ({
     filename: `advertenties ${p.label}.xlsx`,
     melding: `Gedownload: ${listed.length} campagnes (Excel).`,
-    sheets: [{ name: 'Campagnes', rows: listed.map((c) => ({
+    sheets: [{ name: 'Campagnes', titel: `Campagnes ${p.label}`, rows: listed.map((c) => ({
       Campagne: c.name, Looptijd: c.when, Locatie: c.location_id ? loc(c.location_id).name : 'Onbekend', Doel: DOEL_LABEL[doelOf(c)],
       Uitgaven: Math.round(c.spend * 100) / 100, Weergaven: c.views, Linkklikken: c.clicks,
       'CTR %': c.views ? Math.round((c.clicks / c.views) * 1000) / 10 : null,

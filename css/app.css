@@ -381,3 +381,78 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line)
 .herkomst .segment { flex-wrap: wrap; align-self: flex-start; background: #fff; }
 .herkomst .segment button[aria-pressed="true"] { background: #1D4468; color: #fff; }
 @media (max-width: 640px) { .rk { flex-wrap: wrap; } .rk .segment button { padding: 8px 12px; } }
+
+/* =====================================================================
+   v3: startpagina met geschiedenis, tijdlijn en regelboek
+   ===================================================================== */
+@media (min-width: 1200px) { .top-in { flex-wrap: nowrap; gap: 12px 22px; } .top .tabs { gap: 2px; flex-wrap: nowrap; } .top .tabs a { padding: 10px 11px; font-size: 14px; white-space: nowrap; } .top-right { white-space: nowrap; } }
+.hist h2, .tl h2 { font-size: 20px; } .h-sub { font-size: 14px; }
+.jrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.jchip { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
+.jchip:hover { border-color: var(--ink); }
+.jchip.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.jchip:disabled { color: #9A8FA8; border-style: dashed; cursor: default; }
+.mrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; background: var(--card-tint); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; }
+.jchip.klein { padding: 0 11px; }
+.vgl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; }
+.vgl .segment { background: var(--line); }
+.vgl .segment button { font-size: 13px; padding: 8px 12px; color: var(--ink); }
+.lijnrij { gap: 8px; }
+.lijnknop { min-height: 40px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg-deep); font-size: 14px; font-weight: 700; cursor: pointer; }
+.lijnknop[aria-pressed="true"] { background: #fff; }
+.lijnknop i, .t-label i { width: 18px; height: 4px; border-radius: 2px; flex: none; }
+.lijnen-scroll { overflow-x: auto; }
+.lijnen { position: relative; min-width: 940px; }
+.lijnen svg, .tl-svg, .staafjes { display: block; width: 100%; }
+.lijnen svg text, .tl-svg text, .staafjes text { font-family: var(--body); }
+.tl-svg { min-width: 980px; }
+.lk { cursor: pointer; }
+.lijnen .lk-punten, .lijnen .lk-lijn { pointer-events: none; }
+.lk-tip { position: absolute; top: 12px; z-index: 2; pointer-events: none; background: #fff; border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: 0 8px 24px rgba(43,30,63,.16); padding: 12px 16px; min-width: 220px; display: flex; flex-direction: column; gap: 2px; }
+.lk-tip[hidden] { display: none; }
+.lk-naam { font-size: 16px; }
+.lk-rij { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.lk-rij i { width: 14px; height: 4px; border-radius: 2px; }
+.lk-rij span:nth-child(2) { flex: 1; }
+.lk-rij .b { font-weight: 800; }
+.lk-vorig { font-size: 12px; min-width: 92px; text-align: right; }
+.tegels-blok { border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 12px; }
+.tegels-blok h3 { font-size: 17px; }
+.tegels { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.tegel { border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.t-label { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; }
+.t-kop { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 14px; }
+.t-waarde { font-size: 24px; font-weight: 800; line-height: 1.1; }
+.t-op { color: #1E7B3A; }
+.t-neer { color: #B3261E; }
+.t-rij { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-2); margin-bottom: 3px; }
+.t-baan, .t-baan > div { height: 12px; border-radius: 4px; }
+.t-baan { background: var(--bg-deep); overflow: hidden; }
+.top-tekst { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.onder { margin-top: -14px; }
+.tl-legenda { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--ink-2); }
+.tl-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.tl-legenda i { width: 18px; height: 8px; border-radius: 4px; }
+.tl-legenda i.rond { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--ink-2); }
+.tl-kop { border-top: 1px solid var(--line); padding-top: 18px; }
+.tl-kop h3 { font-size: 17px; }
+.tl-jaar { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; }
+.tl-jaar h3 { font-size: 20px; padding-top: 6px; }
+.tl-lijst { border-left: 2px solid var(--line-strong); padding: 10px 0 10px 22px; display: flex; flex-direction: column; gap: 14px; }
+.tl-item { position: relative; display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 4px 16px; font-size: 14px; }
+.tl-item > i { position: absolute; left: -30px; top: 4px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; }
+.tl-item b { font-size: 15px; display: block; }
+.tl-item div > span { display: block; }
+.tl-item p { max-width: 720px; color: var(--ink-2); }
+.rb-grens { background: var(--card-tint); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; font-size: 16px; }
+.rb-regels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 18px 28px; margin-top: 10px; }
+.rb-regels p { font-size: 14px; color: var(--ink-2); }
+.rb-tag { margin-left: 8px; font-size: 12px; font-weight: 700; background: #FBEFE3; color: #7A4310; border-radius: 6px; padding: 2px 8px; white-space: nowrap; }
+@media (max-width: 640px) {
+  .hist, .tl { padding: 16px; }
+  .tl-jaar { grid-template-columns: 1fr; gap: 0; }
+  .tl-lijst { margin-left: 8px; }
+  .tl-item { grid-template-columns: 1fr; }
+  .lijnen { min-width: 760px; }
+}
+.adtag.samen { background: #E3EEF9; color: #1D4468; }
