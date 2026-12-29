@@ -294,13 +294,32 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line)
 .btn-outline { font: inherit; font-size: 14px; font-weight: 600; padding: 10px 16px; border-radius: var(--radius-sm); border: 1px solid var(--accent); background: #fff; color: var(--accent); display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 .btn-accent.big { padding: 10px 16px; }
 .btn-accent[disabled] { opacity: .6; cursor: progress; }
-.invite { padding: 14px 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); background: var(--card-tint); font-size: 14px; }
-.invite input, .invite select { font: inherit; font-size: 14px; padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fff; color: var(--ink); }
-.invite input[name=naam] { flex: 1 1 180px; min-width: 160px; }
-.invite input[type=email] { flex: 1 1 220px; min-width: 200px; }
-.invite .full, .inv-msg { flex: 1 1 100%; }
+.invite { padding: 14px 22px; border-bottom: 1px solid var(--line); background: var(--card-tint); }
+.teamvorm { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; font-size: 14px; }
+.teamvorm > label { display: flex; flex-direction: column; gap: 4px; flex: 1 1 200px; min-width: 0; font-size: 13px; font-weight: 600; }
+.teamvorm input:not([type=checkbox]), .teamvorm select, .linkrij input { font: inherit; font-size: 14px; font-weight: 400; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: #fff; color: var(--ink); width: 100%; }
+.teamvorm .full, .teamvorm > .inv-msg, .teamvorm .knoppen, .vinken { flex: 1 1 100%; }
+.teamvorm .knoppen, .linkrij { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.vinken { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; min-width: 0; } .vinken legend { font-size: 13px; font-weight: 600; padding: 0; margin-bottom: 4px; }
+.vink { display: inline-flex; align-items: center; gap: 7px; padding: 4px 0; } .vink input { width: 17px; height: 17px; accent-color: var(--accent); }
+.vinken[disabled] .vink { opacity: .55; }
+.linkblok { margin-top: 12px; padding: 14px 16px; border-radius: var(--radius-sm); background: #E7F3EA; display: flex; flex-direction: column; gap: 8px; font-size: 14px; } .linkblok.gevaar { background: #FBE7E5; }
+.linkrij input { flex: 1 1 260px; min-width: 0; }
+.linkvak { padding: 0 22px 14px; } .card.flush > .inv-msg { padding: 12px 22px 0; }
+.btn-small.gevaar { color: #9B2C24; border-color: #E5B9B5; }
+.card.flush .tabel.team tr.open td { border-bottom: 0; } .card.flush .tabel.team tr.bewerk td { padding: 6px 22px 18px; background: var(--card-tint); white-space: normal; }
+.rolrij { display: grid; grid-template-columns: 170px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 0; border-top: 1px solid var(--bg-deep); } .rolvorm { padding: 6px 0 14px; }
+.teamvorm input:not([type=checkbox]), .teamvorm select { height: 42px; }
+.card.flush .tabel-wrap:has(.team) { position: relative; border-radius: 0 0 var(--radius) var(--radius); }
+@media (max-width: 760px) {
+  .tabel.team, .tabel.team tbody, .tabel.team tr, .card.flush .tabel.team td { display: block; } .tabel.team thead { display: none; }
+  .card.flush .tabel.team tr:not(.bewerk) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 14px 22px; border-bottom: 1px solid var(--line); }
+  .card.flush .tabel.team tr:not(.bewerk) td { padding: 0; border: 0; white-space: normal; } .card.flush .tabel.team tr:not(.bewerk) .first { flex: 1 1 100%; overflow-wrap: anywhere; }
+  .card.flush .tabel.team tr:not(.bewerk) .last { margin-left: auto; }
+}
+@media (max-width: 640px) { .rolrij { grid-template-columns: minmax(0, 1fr) auto; } .rolrij > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; } }
+.inv-msg { flex: 1 1 100%; }
 .inv-msg { font-size: 13px; font-weight: 600; } .inv-msg.ok { color: #22603A; } .inv-msg.err { color: #9B2C24; }
-.portal-msg { margin: 12px 22px 0; padding: 10px 14px; background: var(--card-tint); border-radius: var(--radius-sm); font-size: 14px; }
 .card.flush .tabel.team th, .card.flush .tabel.team td { padding-left: 12px; padding-right: 12px; }
 .card.flush .tabel-wrap:has(.team) { padding: 0; }
 .card.flush .tabel.team .first { padding-left: 22px; } .card.flush .tabel.team .last { padding-right: 22px; }

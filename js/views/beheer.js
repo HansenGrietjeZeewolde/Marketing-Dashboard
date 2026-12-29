@@ -3,23 +3,14 @@
 // Wie heeft toegang (+ uitnodigen) · Koppelingen · Ophaalrondes.
 // Alleen voor de rol beheer (in de database nog 'admin').
 // =====================================================================
-import { LOCATIONS } from '../data.js';
-import { LOCATIE_KLEUR } from '../components/keuze.js';
+import { TeamKaart } from '../components/team.js';
 import { esc, nl } from '../components/opmaak.js';
 
-// Tijdelijke schermstaat (meldingen, uitleg open) die een nieuwe weergave overleeft.
-export const beheerUi = { invite: null, portal: false, explain: null, linkMsg: '', runMsg: '', status: null, busy: false };
+// Tijdelijke schermstaat (meldingen, uitleg open; mensen en rollen: zie components/team.js) die een nieuwe weergave overleeft.
+export const beheerUi = { explain: null, linkMsg: '', runMsg: '', status: null, busy: false };
 
-const ROL = {
-  beheer: ['Beheer', '#EDEAF5', '#3B2D6B', 'Alles, ook Beheer'],
-  admin: ['Beheer', '#EDEAF5', '#3B2D6B', 'Alles, ook Beheer'],
-  management: ['Management', '#F4F0F9', '#2B1E3F', 'Alles behalve Beheer'],
-  marketing: ['Marketing', '#FBEFF1', '#A61F31', 'Alles behalve Beheer']
-};
 const OK = ['#E7F3EA', '#22603A'], OFF = ['#F4F0F9', '#6B5E7A'], WARN = ['#FFF1DC', '#7A4E0B'], ERR = ['#FBE7E5', '#9B2C24'];
 const pill = (text, [bg, fg]) => `<span class="pill" style="background:${bg};color:${fg}">${esc(text)}</span>`;
-const LOC_ORDER = ['hg', 'kbb', 'hbvp', 'bb'];
-
 const dayLabel = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '');
 
 function when(t) {
@@ -28,31 +19,8 @@ function when(t) {
   return `${day} ${d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' })}`;
 }
 
-export function renderBeheer({ data }) {
+export function renderBeheer({ data, profile }) {
   const u = beheerUi;
-
-  // ---------- wie heeft toegang ----------
-  const people = (data.team || []).map((p) => {
-    const r = ROL[p.rol] || [p.rol, '#F4F0F9', '#6B5E7A', 'Alles behalve Beheer'];
-    const isAdmin = ['beheer', 'admin'].includes(p.rol);
-    const locs = isAdmin ? LOC_ORDER : LOC_ORDER.filter((id) => (p.locaties || []).includes(id));
-    const dots = LOC_ORDER.map((id) => {
-      const l = LOCATIONS.find((x) => x.id === id);
-      const k = LOCATIE_KLEUR[id].kleur;
-      return `<span class="locdot" title="${esc(l.short)}" style="background:${locs.includes(id) ? k : '#FFFFFF'};border-color:${k}"></span>`;
-    }).join('');
-    const locText = locs.length === 4 ? 'Alle locaties' : locs.length ? locs.map((id) => LOCATIONS.find((x) => x.id === id).short).join(', ') : 'Geen locaties';
-    const name = p.naam || String(p.email || '').split('@')[0];
-    return `<tr>
-      <td class="b first" title="${esc(p.email)}">${esc(name)}</td>
-      <td>${pill(r[0], [r[1], r[2]])}</td>
-      <td>${esc(r[3])}</td>
-      <td><span class="locdots">${dots}<span class="small muted">${esc(locText)}</span></span></td>
-      <td class="last">${p.laatst_ingelogd ? pill('Actief', ['#E5F2E8', '#22603A']) : pill('Uitgenodigd', ['#FDF1DE', '#8A5A00'])}</td>
-    </tr>`;
-  }).join('');
-  const inv = u.invite;
-  const invMsg = inv ? `<span role="status" class="inv-msg ${inv.ok ? 'ok' : 'err'}">${esc(inv.text)}</span>` : '';
 
   // ---------- koppelingen ----------
   const metaAccounts = (data.accounts || []).filter((a) => a.connected).length;
@@ -115,30 +83,7 @@ export function renderBeheer({ data }) {
   ${warns}
   ${u.linkMsg ? `<div role="status" class="note">${esc(u.linkMsg)}</div>` : ''}
 
-  <section class="card flush" aria-labelledby="toegang">
-    <div class="card-top split">
-      <div><h2 id="toegang" style="font-size:18px">Wie heeft toegang</h2>
-        <p class="small muted" style="margin-top:4px;font-size:14px">Overgenomen uit het portaal. Uitnodigen, rollen en locaties pas je aan in het portaal, onder Gebruikers en rollen.</p></div>
-      <button type="button" class="btn-outline" data-action="portaal">Beheren in het portaal<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"></path><path d="M8 7h9v9"></path></svg></button>
-    </div>
-    <form class="invite" data-form="invite" novalidate>
-      <label for="invite-mail" class="b">Iemand uitnodigen</label>
-      <input type="text" name="naam" aria-label="Naam" placeholder="Naam" autocomplete="off" value="${esc(inv && !inv.ok ? inv.naam || '' : '')}">
-      <input id="invite-mail" type="email" name="email" placeholder="naam@hansengrietje.nl" autocomplete="off" value="${esc(inv && !inv.ok ? inv.email || '' : '')}">
-      <select name="rol" aria-label="Rol"><option value="marketing">Marketing</option><option value="management"${inv && !inv.ok && inv.rol === 'management' ? ' selected' : ''}>Management</option></select>
-      <button type="submit" class="btn-accent big">Uitnodiging sturen</button>
-      ${invMsg}
-      <span class="small muted full">De persoon krijgt een mail met een link om een wachtwoord te kiezen en ziet daarna alle vier de locaties. Andere rollen geef je in het portaal.</span>
-    </form>
-    ${u.portal ? '<div role="status" class="portal-msg">Het portaal met Gebruikers en rollen is er nog niet. Tot die tijd nodig je hierboven mensen uit; een rol of locaties aanpassen doet Job in Supabase.</div>' : ''}
-    <div class="tabel-wrap"><table class="tabel team" style="min-width:860px">
-      <thead><tr><th class="first"><span class="th-plain">Naam</span></th><th><span class="th-plain">Rol in het portaal</span></th><th><span class="th-plain">Ziet in dit dashboard</span></th><th><span class="th-plain">Locaties</span></th><th class="last"><span class="th-plain">Status</span></th></tr></thead>
-      <tbody>${people || '<tr><td colspan="5" class="muted first">Nog niemand.</td></tr>'}</tbody></table></div>
-    <div class="card-foot">
-      <span><b>Welke portaalrollen zien dit dashboard:</b> Beheer (alles, ook dit Beheer-scherm) · Management en Marketing (alles behalve Beheer).</span>
-      <span>Andere rollen, zoals Keuken en Administratie, zien het marketingdashboard niet en staan hier dus niet tussen.</span>
-    </div>
-  </section>
+  ${TeamKaart({ data, ik: profile.id })}
 
   <section class="grid2 start">
     <div class="card" style="gap:4px"><h2 style="font-size:18px;margin-bottom:10px">Koppelingen</h2>${links}</div>

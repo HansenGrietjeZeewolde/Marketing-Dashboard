@@ -4,7 +4,8 @@
 // Oude adressen (#/overzicht, #/analyse) blijven werken.
 // =====================================================================
 import { auth, db, invoke } from './api.js';
-import { header, VIEWS, isBeheer, esc } from './ui.js';
+import { header, VIEWS, isBeheer, magScherm, esc } from './ui.js';
+import { teamUi } from './components/team.js';
 import { mergeMonthTotals, mergeFbActivity, dayIndex, applyRunningMonth } from './data.js';
 import { vasteVolgers } from './historie.js';
 import { zonderFoutBereik } from './begindata.js';
@@ -82,12 +83,13 @@ async function loadData() {
 }
 
 async function loadBeheer() {
-  const [team, syncRuns, conn] = await Promise.all([
+  const [team, rollen, syncRuns, conn] = await Promise.all([
     db.rpc('team_overview'),
+    db.select('rollen', { select: 'rol,naam,schermen,vast', order: 'vast.desc,naam' }),
     db.select('sync_runs', { select: 'id,started_at,finished_at,status,triggered_by,details', order: 'started_at.desc', limit: '20' }),
     db.select('meta_connection', { select: 'meta_user_name,connected_by,connected_at,expires_at,ad_accounts' })
   ]);
-  Object.assign(data, { team: team || [], syncRuns, metaConnection: conn[0] || null });
+  Object.assign(data, { team: team || [], rollen, syncRuns, metaConnection: conn[0] || null });
 }
 
 // Welke sleutels in Supabase staan (alleen ja/nee), één keer per bezoek aan Beheer.
@@ -114,7 +116,7 @@ function render() {
   if (!profile) return;
   const { view: rawView, place, query } = parseRoute();
   let view = VIEWS.some((v) => v.id === rawView) ? rawView : 'data';
-  if (view === 'beheer' && !isBeheer(profile)) view = 'data';
+  if (!magScherm(profile, VIEWS.find((v) => v.id === view))) view = 'data';
 
   let locationId = ['alle', ...data.allowed].includes(place) ? place : (data.allowed.length > 1 ? 'alle' : data.allowed[0]);
   if (!locationId) {
@@ -166,7 +168,10 @@ function showLogin(mode = 'login', message = '') {
   document.title = 'Inloggen · H&G marketingdashboard';
 }
 
+let toegangslink = '';   // persoonlijke link om een wachtwoord te kiezen: #/toegang/<sleutel>
 async function start() {
+  const link = location.hash.match(/^#\/toegang\/([\w-]{20,})$/);
+  if (link) { toegangslink = link[1]; history.replaceState(null, '', location.pathname); return showLogin('toegang'); }
   const type = auth.takeSessionFromUrl();
   if (type === 'recovery' || type === 'invite') return showLogin('reset');
   const user = await auth.loadUser();
@@ -176,6 +181,9 @@ async function start() {
     const rows = await db.select('profiles', { select: 'id,email,role', id: `eq.${user.id}` });
     profile = rows[0];
     if (!profile) throw new Error('Geen profiel gevonden voor dit account.');
+    // Zonder deze tabel ziet iedereen gewoon alle schermen.
+    const [rol] = await db.select('rollen', { select: 'schermen', rol: `eq.${profile.role}` }).catch(() => []);
+    profile.schermen = rol?.schermen || null;
     await loadData();
     render();
   } catch (e) {
@@ -195,20 +203,9 @@ app.addEventListener('submit', async (e) => {
   try {
     if (form.dataset.form === 'login') { await auth.signIn(f.email, f.password); await start(); return; }
     if (form.dataset.form === 'forgot') { await auth.resetPassword(f.email); showLogin('login', 'Als dit adres bekend is, staat er een mail met een link in je inbox.'); return; }
+    if (form.dataset.form === 'toegang') { await auth.redeem(toegangslink, f.password); toegangslink = ''; await start(); return; }
     if (form.dataset.form === 'reset') { await auth.setPassword(f.password); await start(); return; }
-    if (form.dataset.form === 'invite') {
-      const naam = String(f.naam || '').trim(), email = String(f.email || '').trim();
-      const fail = (text) => { beheerUi.invite = { ok: false, text, naam, email, rol: f.rol }; render(); };
-      if (!naam) return fail('Vul een naam in.');
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Vul een geldig e-mailadres in.');
-      try {
-        await invoke('invite-user', { naam, email, rol: f.rol, return_to: location.origin });
-        beheerUi.invite = { ok: true, text: `Uitnodiging verstuurd naar ${naam}.` };
-        await loadBeheer();
-      } catch (err) { return fail(err.message); }
-      render();
-      return;
-    }
+    if (['invite', 'persoon', 'rol'].includes(form.dataset.form)) await teamForm(form);
   } catch (err) {
     if (msg) { msg.textContent = err.message; msg.className = (msg.className.replace(/\b(ok|error)\b/g, '') + ' error').trim(); }
   } finally {
@@ -224,7 +221,7 @@ app.addEventListener('click', async (e) => {
   if (action === 'to-login') return showLogin('login');
   if (action === 'logout') { await auth.signOut(); return showLogin(); }
 
-  if (action === 'portaal') { beheerUi.portal = !beheerUi.portal; render(); return; }
+  if (/^(team|rol)-/.test(action)) return teamKlik(action, el.dataset.id);
   if (action === 'uitleg') { beheerUi.explain = beheerUi.explain === el.dataset.arg ? null : el.dataset.arg; render(); return; }
 
   if (action === 'meta-connect') {
@@ -259,6 +256,66 @@ app.addEventListener('error', (e) => {
   img.style.visibility = 'hidden';
 }, true);
 
+// ---------------- mensen en rollen (Beheer) ----------------
+// Eén aanroep van team-beheer: melding tonen, lijst verversen en het formulier bij een fout laten staan.
+async function teamActie(plek, payload, goed, veld = null) {
+  if (teamUi.bezig) return;
+  Object.assign(teamUi, { bezig: true, melding: null, veld }); render();
+  try {
+    const r = await invoke('team-beheer', payload);
+    teamUi.veld = null;
+    await loadBeheer();
+    const text = goed(r);
+    if (text) teamUi.melding = { plek: teamUi.melding?.plek || plek, ok: true, text };
+  } catch (err) { teamUi.melding = { plek, ok: false, text: err.message }; }
+  teamUi.bezig = false; render();
+  if (teamUi.link) app.querySelector('[data-action="team-kopieer"]')?.focus();
+}
+const toonLink = (r, naam, nieuw) => { teamUi.link = { id: r.id, naam, nieuw, tot: r.verloopt_op, url: `${location.origin}/#/toegang/${r.token}` }; };
+
+function teamForm(form) {
+  const f = new FormData(form), id = form.dataset.id || '', naam = String(f.get('naam') || '').trim();
+  const velden = { naam, email: String(f.get('email') || '').trim(), rol: f.get('rol'), locaties: f.getAll('locaties'), schermen: ['data', ...f.getAll('schermen')] };
+  if (form.dataset.form === 'invite') {
+    teamUi.link = null; teamUi.open = null;
+    return teamActie('invite', { actie: 'uitnodigen', ...velden }, (r) => { toonLink(r, naam, true); }, { vorm: 'invite', ...velden });
+  }
+  if (form.dataset.form === 'persoon') return teamActie('persoon', { actie: 'persoon', id, ...velden }, () => 'Opgeslagen.', { vorm: 'persoon', ...velden });
+  return teamActie('rol', { actie: 'rol', ...(id ? { rol: id } : {}), naam, schermen: velden.schermen }, () => { teamUi.rol = null; return id ? `De rol ${naam} is aangepast.` : `De rol ${naam} is toegevoegd.`; }, { vorm: 'rol', ...velden });
+}
+
+async function teamKlik(action, id) {
+  const wie = (data.team || []).find((p) => p.id === id), naam = wie?.naam || String(wie?.email || '').split('@')[0];
+  if (action === 'team-kopieer') {
+    const veld = document.getElementById('toegangslink'), uit = document.getElementById('kopie-melding');
+    try { await navigator.clipboard.writeText(veld.value); uit.textContent = 'Gekopieerd. Je kunt de link nu plakken.'; }
+    catch { veld.focus(); veld.select(); uit.textContent = 'Kopiëren lukte niet vanzelf. De link is geselecteerd: kopieer hem met Ctrl+C.'; }
+    return;
+  }
+  if (action === 'team-link') return teamActie('persoon', { actie: 'link', id }, (r) => { toonLink(r, naam, false); });
+  if (action === 'team-weg-ja') return teamActie('persoon', { actie: 'verwijderen', id }, () => {
+    Object.assign(teamUi, { open: null, weg: null, link: null, melding: { plek: 'team' } }); return `${naam} is verwijderd.`;
+  });
+  if (action === 'rol-weg-ja') return teamActie('rol', { actie: 'rol-weg', rol: id }, () => { teamUi.rol = null; teamUi.rolWeg = null; return 'De rol is verwijderd.'; });
+  Object.assign(teamUi, { melding: null, veld: null });
+  if (action === 'team-open') Object.assign(teamUi, { open: teamUi.open === id ? null : id, weg: null, link: null });
+  if (action === 'team-weg') teamUi.weg = id;
+  if (action === 'team-weg-nee') teamUi.weg = null;
+  if (action === 'team-link-dicht') teamUi.link = null;
+  if (action === 'rol-open') Object.assign(teamUi, { rol: teamUi.rol === id ? null : id, rolWeg: null });
+  if (action === 'rol-weg') teamUi.rolWeg = id;
+  render();
+}
+
+// Bij Beheer staan de locaties vast; dat volgt de keuze meteen.
+app.addEventListener('change', (e) => {
+  if (!e.target.matches('[data-rolkeuze]')) return;
+  const vak = e.target.form.querySelector('[data-locaties]'), beheer = e.target.value === 'admin';
+  vak.disabled = beheer;
+  vak.querySelector('[data-beheer-uitleg]').hidden = !beheer;
+  if (beheer) for (const c of vak.querySelectorAll('input')) c.checked = true;
+});
+
 // Klikken in de gedeelde onderdelen (periode, filters, tabellen, download).
 bindComponents(app, () => render());
 bindLijnen(app);
@@ -266,6 +323,7 @@ bindLijnen(app);
 // Bij een ander scherm naar boven; bij een ander filter de scrollpositie houden.
 let lastView = parseRoute().view;
 window.addEventListener('hashchange', () => {
+  if (location.hash.startsWith('#/toegang/')) { start(); return; }
   const v = parseRoute().view;
   render();
   if (v !== lastView) window.scrollTo(0, 0);

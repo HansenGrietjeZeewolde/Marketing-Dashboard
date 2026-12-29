@@ -83,6 +83,17 @@ export const auth = {
     return session.user;
   },
 
+  // Wachtwoord kiezen met een persoonlijke link van een beheerder; daarna meteen inloggen.
+  async redeem(link, password) {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/team-beheer`, {
+      method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ actie: 'inwisselen', token: link, wachtwoord: password })
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error || 'Opslaan mislukt. Probeer het nog eens.');
+    await this.signIn(body.email, password);
+  },
+
   async signOut() {
     try {
       await fetch(`${SUPABASE_URL}/auth/v1/logout`, {

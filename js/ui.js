@@ -14,6 +14,9 @@ export const VIEWS = [
 ];
 export const isBeheer = (profile) => ['beheer', 'admin'].includes(profile?.role);
 
+// Welke schermen een rol ziet staat in de tabel rollen; niets ingevuld = alles behalve Beheer.
+export const magScherm = (profile, v) => (v.beheer ? isBeheer(profile) : v.id === 'data' || isBeheer(profile) || !profile?.schermen || profile.schermen.includes(v.id));
+
 export function header({ view, location, profile, updated, query }) {
   // Tabs houden de gekozen periode, het platform en de bron vast.
   const keep = new URLSearchParams();
@@ -23,7 +26,7 @@ export function header({ view, location, profile, updated, query }) {
     <a class="brand" href="#/data/alle?${keep}" aria-label="Naar het data-overzicht">
       <img src="assets/logo.png" alt="Hans &amp; Grietje"><span class="brand-sep" aria-hidden="true"></span><span class="brand-name">Marketingdashboard</span>
     </a>
-    <nav class="tabs" aria-label="Schermen">${VIEWS.filter((v) => !v.beheer || isBeheer(profile)).map(tab).join('')}</nav>
+    <nav class="tabs" aria-label="Schermen">${VIEWS.filter((v) => magScherm(profile, v)).map(tab).join('')}</nav>
     <div class="top-right">
       ${updated ? `<span class="muted small">Laatst bijgewerkt ${esc(updated)}</span>` : ''}
       <button class="linkbtn" data-action="logout" type="button">Uitloggen</button>
